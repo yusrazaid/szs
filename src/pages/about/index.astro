@@ -1,0 +1,156 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { school, ethos } from '../../data/site.config';
+import { irishCurriculum, islamicCurriculum, schoolDayPlaceholder, staffNote } from '../../data/curriculum';
+---
+
+<Base
+  title="About & Curriculum"
+  description="Our vision, mission and five aims: the Irish National Curriculum balanced with Quran recitation, Hifz, Tajweed, Arabic, Tawheed, Hadith and Akhlaq — in Blanchardstown, Dublin 15 since 2014."
+>
+  <section class="motif-band border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page py-14 sm:py-18">
+      <p class="mb-3 text-sm font-bold uppercase tracking-widest text-gold-600">About us</p>
+      <h1 class="max-w-3xl text-4xl font-semibold sm:text-5xl">About & Curriculum</h1>
+      <p class="mt-5 max-w-2xl text-lg text-ink-700">
+        {school.firstClaim}, operating since {school.foundedYear} under {school.patron} at
+        {school.address.line1}, {school.address.line2}. We serve families from Junior Infants
+        to 6th Class.
+      </p>
+    </div>
+  </section>
+
+  <!-- Ethos (redirect target: /ethos-statement.html) -->
+  <section class="container-page mt-14" id="ethos" aria-labelledby="ethos-h">
+    <SectionHeading kicker="Our ethos" title="Ethos Statement" id="ethos-h" />
+    <div class="card border-l-4 border-l-gold-500 p-6 sm:p-8">
+      <p class="text-lg leading-relaxed text-ink-900">{ethos.statement}</p>
+      <p class="mt-4 text-sm text-ink-500">
+        The full Ethos Statement policy is maintained under
+        <a class="link-gold" href="/policies/ethos-statement/">Policies & Safeguarding</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- Vision / Mission / Aims -->
+  <section class="container-page mt-16" aria-labelledby="vm-h">
+    <SectionHeading kicker="What guides us" title="Vision, Mission & Aims" id="vm-h" />
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="card p-6 sm:p-8">
+        <h3 class="font-display text-2xl font-semibold text-emerald-950">Our Vision</h3>
+        <p class="mt-3 text-ink-700">{ethos.vision}</p>
+      </div>
+      <div class="card p-6 sm:p-8">
+        <h3 class="font-display text-2xl font-semibold text-emerald-950">Our Mission</h3>
+        <p class="mt-3 text-ink-700">{ethos.mission}</p>
+      </div>
+    </div>
+    <div class="card mt-6 p-6 sm:p-8">
+      <h3 class="font-display text-2xl font-semibold text-emerald-950">Our Five Aims</h3>
+      <ol class="mt-4 grid gap-4">
+        {
+          ethos.aims.map((aim, i) => (
+            <li class="flex gap-4">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-900 font-display text-base font-bold text-white">
+                {i + 1}
+              </span>
+              <p class="pt-1 text-ink-700">{aim}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Curriculum (redirect target: /staff--curriculum.html) -->
+  <section class="container-page mt-16" id="curriculum" aria-labelledby="curriculum-h">
+    <SectionHeading kicker="Two strands, one education" title="Our Curriculum" id="curriculum-h" />
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="card overflow-hidden">
+        <div class="bg-emerald-900 p-6">
+          <h3 class="font-display text-2xl font-semibold text-white">{irishCurriculum.title}</h3>
+          <p class="mt-2 text-sm text-cream-100/90">{irishCurriculum.blurb}</p>
+        </div>
+        <ul class="divide-y divide-cream-200">
+          {
+            irishCurriculum.areas.map((area) => (
+              <li class="p-5">
+                <p class="font-semibold text-emerald-950">{area.name}</p>
+                <p class="mt-1 text-sm text-ink-700">{area.detail}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="card overflow-hidden">
+        <div class="bg-gold-500 p-6">
+          <h3 class="font-display text-2xl font-semibold text-emerald-950">{islamicCurriculum.title}</h3>
+          <p class="mt-2 text-sm text-emerald-950/85">{islamicCurriculum.blurb}</p>
+        </div>
+        <ul class="divide-y divide-cream-200">
+          {
+            islamicCurriculum.areas.map((area) => (
+              <li class="p-5">
+                <p class="font-semibold text-emerald-950">{area.name}</p>
+                <p class="mt-1 text-sm text-ink-700">{area.detail}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- School day (placeholder — clearly flagged) -->
+  <section class="container-page mt-16" aria-labelledby="day-h">
+    <SectionHeading kicker="A typical day" title="School Day Structure" id="day-h" />
+    {
+      !schoolDayPlaceholder.confirmed && (
+        <p class="mb-4 rounded-xl border border-gold-500 bg-gold-100 p-4 text-sm font-semibold text-reminder-700" role="note">
+          {schoolDayPlaceholder.note}
+        </p>
+      )
+    }
+    <div class="card overflow-x-auto">
+      <table class="w-full min-w-[28rem] text-left">
+        <caption class="sr-only">Sample school day structure — to be confirmed by the school office</caption>
+        <thead>
+          <tr class="border-b border-cream-200 bg-cream-100">
+            <th scope="col" class="p-4 text-sm font-bold uppercase tracking-wide text-emerald-950">Time</th>
+            <th scope="col" class="p-4 text-sm font-bold uppercase tracking-wide text-emerald-950">Activity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            schoolDayPlaceholder.rows.map((row) => (
+              <tr class="border-b border-cream-200 last:border-0">
+                <td class="p-4 font-semibold whitespace-nowrap text-emerald-900">{row.time}</td>
+                <td class="p-4 text-ink-700">{row.activity}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Staff (consent-gated) -->
+  <section class="container-page mt-16" aria-labelledby="staff-h">
+    <SectionHeading kicker="Our team" title="Staff" id="staff-h" />
+    <div class="card p-6 sm:p-8">
+      <p class="text-ink-700">{staffNote}</p>
+    </div>
+  </section>
+
+  <!-- Safety certifications link -->
+  <section class="container-page mt-10 mb-4">
+    <a href="/policies/safety-certifications/" class="card flex flex-wrap items-center justify-between gap-4 p-6 transition-colors hover:border-emerald-700 hover:bg-emerald-50">
+      <span>
+        <span class="block font-display text-lg font-semibold text-emerald-950">Safety Certifications</span>
+        <span class="block text-sm text-ink-700">Premises safety documentation — maintained under Policies & Safeguarding.</span>
+      </span>
+      <span class="btn-secondary text-sm">View</span>
+    </a>
+  </section>
+</Base>

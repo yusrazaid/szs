@@ -1,0 +1,450 @@
+---
+/**
+ * Native admissions application — POST /api/forms/application (docs/api-contract.md).
+ * Data minimisation (audit §7.4): NO PPSN at enquiry stage; medical details behind
+ * an explicit share toggle; privacy notice + consent checkboxes; honeypot + Turnstile.
+ * Accessible validation: error summary (role=alert) + per-field aria-describedby.
+ */
+import { defaults, school } from '../../data/site.config';
+
+const classes = [
+  'Junior Infants', 'Senior Infants', '1st Class', '2nd Class', '3rd Class',
+  '4th Class', '5th Class', '6th Class',
+];
+---
+
+<form data-application-form class="card grid gap-8 p-6 sm:p-8" novalidate>
+  <div class="hidden rounded-xl border border-urgent-700 bg-urgent-50 p-4" data-error-summary role="alert" tabindex="-1">
+    <p class="font-bold text-urgent-700">Please fix the following before submitting:</p>
+    <ul class="mt-2 list-inside list-disc text-sm text-urgent-700" data-error-list></ul>
+  </div>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">1 · Pathway & academic year</legend>
+    <div class="flex flex-wrap gap-4" role="radiogroup" aria-label="Application pathway">
+      <label class="flex min-h-12 items-center gap-2 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-4 py-2 font-semibold text-emerald-950">
+        <input type="radio" name="pathway" value="primary" checked class="h-5 w-5 accent-emerald-900" />
+        Primary School
+      </label>
+      <label class="flex min-h-12 items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700">
+        <input type="radio" name="pathway" value="secondary" class="h-5 w-5 accent-emerald-900" />
+        Secondary School
+      </label>
+    </div>
+    <p class="hidden rounded-lg bg-gold-100 p-3 text-sm font-semibold text-reminder-700" data-secondary-note>
+      The secondary pathway is being confirmed by the school — the office will contact you about
+      current availability before processing this application.
+    </p>
+    <p class="text-sm text-ink-500">
+      Applying for academic year <strong data-year>{defaults.admissionsYear}</strong>.
+    </p>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">2 · Student information</legend>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="app-student-name" class="mb-1 block text-sm font-semibold text-ink-900">Student's full name *</label>
+        <input id="app-student-name" name="studentName" type="text" required autocomplete="off"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-studentName" />
+        <p id="err-studentName" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="studentName"></p>
+      </div>
+      <div>
+        <label for="app-dob" class="mb-1 block text-sm font-semibold text-ink-900">Date of birth *</label>
+        <input id="app-dob" name="dob" type="date" required
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-dob" />
+        <p id="err-dob" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="dob"></p>
+      </div>
+      <div>
+        <label for="app-gender" class="mb-1 block text-sm font-semibold text-ink-900">Gender *</label>
+        <select id="app-gender" name="gender" required
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-gender">
+          <option value="">Please choose…</option>
+          <option>Female</option>
+          <option>Male</option>
+        </select>
+        <p id="err-gender" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="gender"></p>
+      </div>
+      <div>
+        <label for="app-class" class="mb-1 block text-sm font-semibold text-ink-900">Class applying for *</label>
+        <select id="app-class" name="classApplyingFor" required
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-classApplyingFor">
+          <option value="">Please choose…</option>
+          {classes.map((c) => <option>{c}</option>)}
+        </select>
+        <p id="err-classApplyingFor" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="classApplyingFor"></p>
+      </div>
+    </div>
+    <p class="text-sm text-ink-500">
+      PPSN is <strong>not</strong> required at application stage — it is collected only at enrolment
+      for Department of Education registration.
+    </p>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">3 · Parent / guardian 1 *</legend>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="app-p1-name" class="mb-1 block text-sm font-semibold text-ink-900">Full name *</label>
+        <input id="app-p1-name" name="p1Name" type="text" required autocomplete="name"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-p1Name" />
+        <p id="err-p1Name" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="p1Name"></p>
+      </div>
+      <div>
+        <label for="app-p1-rel" class="mb-1 block text-sm font-semibold text-ink-900">Relationship to student *</label>
+        <input id="app-p1-rel" name="p1Relationship" type="text" required placeholder="e.g. mother, father, guardian"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-p1Relationship" />
+        <p id="err-p1Relationship" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="p1Relationship"></p>
+      </div>
+      <div>
+        <label for="app-p1-email" class="mb-1 block text-sm font-semibold text-ink-900">Email *</label>
+        <input id="app-p1-email" name="p1Email" type="email" required autocomplete="email"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-p1Email" />
+        <p id="err-p1Email" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="p1Email"></p>
+      </div>
+      <div>
+        <label for="app-p1-phone" class="mb-1 block text-sm font-semibold text-ink-900">Phone *</label>
+        <input id="app-p1-phone" name="p1Phone" type="tel" required autocomplete="tel"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="err-p1Phone" />
+        <p id="err-p1Phone" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="p1Phone"></p>
+      </div>
+      <div>
+        <label for="app-p1-occ" class="mb-1 block text-sm font-semibold text-ink-900">Occupation</label>
+        <input id="app-p1-occ" name="p1Occupation" type="text"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+      </div>
+      <div>
+        <label for="app-p1-nat" class="mb-1 block text-sm font-semibold text-ink-900">Nationality</label>
+        <input id="app-p1-nat" name="p1Nationality" type="text"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">4 · Parent / guardian 2 (optional)</legend>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="app-p2-name" class="mb-1 block text-sm font-semibold text-ink-900">Full name</label>
+        <input id="app-p2-name" name="p2Name" type="text"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+      </div>
+      <div>
+        <label for="app-p2-rel" class="mb-1 block text-sm font-semibold text-ink-900">Relationship to student</label>
+        <input id="app-p2-rel" name="p2Relationship" type="text"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+      </div>
+      <div>
+        <label for="app-p2-email" class="mb-1 block text-sm font-semibold text-ink-900">Email</label>
+        <input id="app-p2-email" name="p2Email" type="email"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+      </div>
+      <div>
+        <label for="app-p2-phone" class="mb-1 block text-sm font-semibold text-ink-900">Phone</label>
+        <input id="app-p2-phone" name="p2Phone" type="tel"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">5 · Home & education</legend>
+    <div>
+      <label for="app-address" class="mb-1 block text-sm font-semibold text-ink-900">Home address *</label>
+      <textarea id="app-address" name="address" rows="2" required autocomplete="street-address"
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+        aria-describedby="err-address"></textarea>
+      <p id="err-address" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="address"></p>
+    </div>
+    <div>
+      <label for="app-langs" class="mb-1 block text-sm font-semibold text-ink-900">Language(s) spoken at home</label>
+      <input id="app-langs" name="homeLanguages" type="text"
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700" />
+    </div>
+    <div>
+      <label for="app-prev" class="mb-1 block text-sm font-semibold text-ink-900">Previous education (school / preschool, if any)</label>
+      <textarea id="app-prev" name="previousEducation" rows="2"
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"></textarea>
+      <p class="mt-1 text-sm text-ink-500">A report from a previous school can be emailed to the office later.</p>
+    </div>
+    <div>
+      <label for="app-emergency" class="mb-1 block text-sm font-semibold text-ink-900">Emergency contact(s) — name & phone *</label>
+      <textarea id="app-emergency" name="emergencyContacts" rows="2" required
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+        aria-describedby="err-emergencyContacts"></textarea>
+      <p id="err-emergencyContacts" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="emergencyContacts"></p>
+      <p class="mt-1 text-sm text-ink-500">Please tell the person you list that you are sharing their contact details with the school.</p>
+    </div>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">6 · Medical needs (optional)</legend>
+    <label class="flex items-start gap-3 text-sm text-ink-700">
+      <input type="checkbox" name="medicalShare" data-medical-toggle class="mt-1 h-5 w-5 accent-emerald-900" />
+      <span>I want to share my child's medical needs / allergies with the school now.
+        (You can also do this privately at enrolment.)</span>
+    </label>
+    <div class="hidden" data-medical-details>
+      <label for="app-medical" class="mb-1 block text-sm font-semibold text-ink-900">Medical details</label>
+      <textarea id="app-medical" name="medicalDetails" rows="3"
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"></textarea>
+      <p class="mt-1 text-sm text-ink-500">
+        Health information is special-category data (GDPR Art. 9): it is stored securely, used only
+        for your child's care, and never published.
+      </p>
+    </div>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">7 · Privacy & consent *</legend>
+    <div class="rounded-xl bg-emerald-50 p-4 text-sm text-ink-700">
+      <p>
+        The school processes the details in this form to manage your application and contact you
+        about a place. Data is stored in the school's secure system, shared only with staff who
+        need it, and kept per the school's retention schedule. You may request access, correction
+        or deletion at any time by emailing
+        <a class="link-gold" href={`mailto:${school.email}`}>{school.email}</a>.
+        See <a class="link-gold" href="/policies/">Policies & Safeguarding</a>.
+      </p>
+    </div>
+    <label class="flex items-start gap-3 text-sm text-ink-900">
+      <input type="checkbox" name="consentPrivacy" required class="mt-1 h-5 w-5 accent-emerald-900" aria-describedby="err-consentPrivacy" />
+      <span>I have read the privacy notice above. *</span>
+    </label>
+    <p id="err-consentPrivacy" class="hidden text-sm font-semibold text-urgent-700" data-error-for="consentPrivacy"></p>
+    <label class="flex items-start gap-3 text-sm text-ink-900">
+      <input type="checkbox" name="consentProcessing" required class="mt-1 h-5 w-5 accent-emerald-900" aria-describedby="err-consentProcessing" />
+      <span>I consent to the school processing this information for admissions purposes. *</span>
+    </label>
+    <p id="err-consentProcessing" class="hidden text-sm font-semibold text-urgent-700" data-error-for="consentProcessing"></p>
+    <div>
+      <label for="app-photo" class="mb-1 block text-sm font-semibold text-ink-900">Photo consent — may school photos of my child appear on the website? *</label>
+      <select id="app-photo" name="photoPolicy" required
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+        aria-describedby="err-photoPolicy">
+        <option value="">Please choose…</option>
+        <option value="yes">Yes, with the school's safeguarding checks</option>
+        <option value="no">No — exclude my child from website photos</option>
+      </select>
+      <p id="err-photoPolicy" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="photoPolicy"></p>
+      <p class="mt-1 text-sm text-ink-500">You can change this at any time by contacting the office.</p>
+    </div>
+  </fieldset>
+
+  <fieldset class="grid gap-4">
+    <legend class="font-display text-xl font-semibold text-emerald-950">8 · Declaration *</legend>
+    <label class="flex items-start gap-3 text-sm text-ink-900">
+      <input type="checkbox" name="declarationAgreed" required class="mt-1 h-5 w-5 accent-emerald-900" aria-describedby="err-declarationAgreed" />
+      <span>I confirm the information provided is accurate, and I understand the school's policies
+        (available under Policies & Safeguarding) apply to my child's enrolment. *</span>
+    </label>
+    <p id="err-declarationAgreed" class="hidden text-sm font-semibold text-urgent-700" data-error-for="declarationAgreed"></p>
+    <div>
+      <label for="app-sign" class="mb-1 block text-sm font-semibold text-ink-900">Full name (signature) *</label>
+      <input id="app-sign" name="declarationName" type="text" required autocomplete="name"
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+        aria-describedby="err-declarationName" />
+      <p id="err-declarationName" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="declarationName"></p>
+    </div>
+  </fieldset>
+
+  <!-- Honeypot — humans never see/fill this -->
+  <div class="hidden" aria-hidden="true">
+    <label for="app-website">Leave this field empty</label>
+    <input id="app-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <div>
+    <div data-turnstile-container></div>
+    <p class="mt-2 text-xs text-ink-500" data-turnstile-note>
+      Spam protection (Cloudflare Turnstile) loads on the live site.
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-4">
+    <button type="submit" class="btn-primary" data-submit>Submit application</button>
+    <p class="text-sm text-ink-500">The office replies during school hours.</p>
+  </div>
+  <p class="hidden rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-900" data-form-status role="status"></p>
+</form>
+
+<div class="card hidden p-8 text-center" data-success-panel role="status">
+  <h3 class="font-display text-2xl font-semibold text-emerald-950">Application received — thank you!</h3>
+  <p class="mt-3 text-ink-700">Your reference number:</p>
+  <p class="mt-1 font-display text-3xl font-bold text-emerald-900" data-reference></p>
+  <p class="mt-4 text-ink-700" data-next-step></p>
+  <p class="mt-2 text-sm text-ink-500">
+    Keep this reference for any enquiry to the office:
+    <a class="link-gold" href={`mailto:${school.email}`}>{school.email}</a>.
+  </p>
+</div>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-application-form]')!;
+  if (form) {
+    const summary = form.querySelector<HTMLElement>('[data-error-summary]')!;
+    const errorList = form.querySelector<HTMLElement>('[data-error-list]')!;
+    const status = form.querySelector<HTMLElement>('[data-form-status]')!;
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const successPanel = document.querySelector<HTMLElement>('[data-success-panel]')!;
+    const secondaryNote = form.querySelector<HTMLElement>('[data-secondary-note]')!;
+    const medicalToggle = form.querySelector<HTMLInputElement>('[data-medical-toggle]')!;
+    const medicalDetails = form.querySelector<HTMLElement>('[data-medical-details]')!;
+
+    medicalToggle.addEventListener('change', () => {
+      medicalDetails.classList.toggle('hidden', !medicalToggle.checked);
+    });
+    form.querySelectorAll<HTMLInputElement>('input[name="pathway"]').forEach((r) =>
+      r.addEventListener('change', () => {
+        secondaryNote.classList.toggle('hidden', r.value !== 'secondary' || !r.checked);
+      })
+    );
+
+    // Turnstile: site key arrives at runtime via /api/config (never baked into the static build).
+    fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg: any) => {
+        const yearEl = form.querySelector('[data-year]');
+        if (yearEl && cfg?.admissionsYear) yearEl.textContent = String(cfg.admissionsYear);
+        if (!cfg?.turnstileSiteKey) return;
+        const container = form.querySelector<HTMLElement>('[data-turnstile-container]')!;
+        const note = form.querySelector<HTMLElement>('[data-turnstile-note]')!;
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.onload = () => {
+          (window as any).turnstile?.render(container, { sitekey: cfg.turnstileSiteKey });
+          note.classList.add('hidden');
+        };
+        document.head.appendChild(s);
+      })
+      .catch(() => {});
+
+    function setError(name: string, msg: string | null) {
+      const p = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
+      if (p) {
+        p.textContent = msg || '';
+        p.classList.toggle('hidden', !msg);
+      }
+      const field = form.querySelector<HTMLElement>(`[name="${name}"]`);
+      if (field) {
+        field.setAttribute('aria-invalid', msg ? 'true' : 'false');
+        if (msg) field.classList.add('border-urgent-700');
+        else field.classList.remove('border-urgent-700');
+      }
+    }
+
+    function validate(): string[] {
+      const errors: string[] = [];
+      const fd = new FormData(form);
+      const req: Array<[string, string]> = [
+        ['studentName', "Student's full name"], ['dob', 'Date of birth'], ['gender', 'Gender'],
+        ['classApplyingFor', 'Class applying for'], ['p1Name', 'Parent/guardian 1 name'],
+        ['p1Relationship', 'Relationship to student'], ['p1Email', 'Parent/guardian email'],
+        ['p1Phone', 'Parent/guardian phone'], ['address', 'Home address'],
+        ['emergencyContacts', 'Emergency contacts'], ['photoPolicy', 'Photo consent choice'],
+        ['declarationName', 'Declaration signature name'],
+      ];
+      req.forEach(([name, label]) => {
+        const v = String(fd.get(name) || '').trim();
+        if (!v) { setError(name, `${label} is required.`); errors.push(`${label} is required.`); }
+        else setError(name, null);
+      });
+      const email = String(fd.get('p1Email') || '').trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        setError('p1Email', 'Enter a valid email address.'); errors.push('Enter a valid email address.');
+      }
+      const dob = String(fd.get('dob') || '');
+      if (dob) {
+        const d = new Date(dob + 'T00:00:00');
+        const now = new Date();
+        if (isNaN(d.getTime()) || d > now || d.getFullYear() < 2000) {
+          setError('dob', 'Enter a valid past date of birth.'); errors.push('Enter a valid date of birth.');
+        }
+      }
+      [['consentPrivacy', 'Privacy notice acknowledgement'], ['consentProcessing', 'Data processing consent'], ['declarationAgreed', 'Declaration agreement']].forEach(([name, label]) => {
+        const cb = form.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+        if (!cb.checked) { setError(name, `${label} is required.`); errors.push(`${label} is required.`); }
+        else setError(name, null);
+      });
+      if (medicalToggle.checked && !String(fd.get('medicalDetails') || '').trim()) {
+        errors.push('Medical details are empty — untick the share box or add details.');
+      }
+      return errors;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorList.replaceChildren();
+      const errors = validate();
+      if (errors.length) {
+        errors.forEach((msg) => {
+          const li = document.createElement('li');
+          li.textContent = msg;
+          errorList.appendChild(li);
+        });
+        summary.classList.remove('hidden');
+        summary.focus();
+        return;
+      }
+      summary.classList.add('hidden');
+      const fd = new FormData(form);
+      const val = (n: string) => String(fd.get(n) || '').trim();
+      const payload = {
+        pathway: val('pathway'),
+        academicYear: form.querySelector('[data-year]')?.textContent?.trim() || '',
+        student: { name: val('studentName'), dob: val('dob'), gender: val('gender'), classApplyingFor: val('classApplyingFor') },
+        parents: [
+          { name: val('p1Name'), relationship: val('p1Relationship'), email: val('p1Email'), phone: val('p1Phone'), occupation: val('p1Occupation'), nationality: val('p1Nationality') },
+          ...(val('p2Name') ? [{ name: val('p2Name'), relationship: val('p2Relationship'), email: val('p2Email'), phone: val('p2Phone') }] : []),
+        ],
+        address: val('address'),
+        homeLanguages: val('homeLanguages'),
+        previousEducation: val('previousEducation'),
+        emergencyContacts: val('emergencyContacts'),
+        medical: { share: medicalToggle.checked, details: medicalToggle.checked ? val('medicalDetails') : '' },
+        consent: { privacyNotice: true, dataProcessing: true, photoPolicy: val('photoPolicy') },
+        declaration: { fullName: val('declarationName'), agreed: true },
+        cfTurnstileResponse: (window as any).turnstile?.getResponse() || '',
+        website: val('website'),
+      };
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting…';
+      status.classList.add('hidden');
+      try {
+        const res = await fetch('/api/forms/application', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => null)) as any;
+        if (res.ok && data?.ok) {
+          form.classList.add('hidden');
+          successPanel.classList.remove('hidden');
+          successPanel.querySelector('[data-reference]')!.textContent = String(data.reference || '');
+          successPanel.querySelector('[data-next-step]')!.textContent =
+            String(data.nextStep || 'The school office will contact you about the next steps during school hours.');
+          successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          status.textContent = data?.error || 'Submission failed — please try again, or contact the office directly.';
+          status.classList.remove('hidden');
+          (window as any).turnstile?.reset();
+        }
+      } catch {
+        status.textContent = 'Network error — please try again, or contact the office directly.';
+        status.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit application';
+      }
+    });
+  }
+</script>

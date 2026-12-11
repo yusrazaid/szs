@@ -1,0 +1,91 @@
+---
+/**
+ * Dynamic notice bar — hidden until /api/alert (D1-backed, Phase 3) returns an
+ * active alert. Admins set/clear it via WhatsApp ("ALERT: …" / "CLEAR ALERT")
+ * or the /admin portal. Severities: info | reminder | urgent (closure).
+ * Dismissal is per-session and keyed to the alert id, so a NEW alert always
+ * reappears. Message is injected via textContent only (no innerHTML — XSS-safe).
+ */
+---
+
+<div data-alert-bar hidden class="no-print">
+  <div
+    class="border-b px-4 py-3"
+    data-alert-frame
+    role="status"
+    aria-live="polite"
+  >
+    <div class="container-page flex items-start justify-between gap-3">
+      <p class="text-sm font-semibold sm:text-base">
+        <span data-alert-label class="mr-2 hidden rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide"></span>
+        <span data-alert-message></span>
+        <span data-alert-expiry class="ml-2 font-normal opacity-80"></span>
+      </p>
+      <button
+        type="button"
+        data-alert-dismiss
+        class="shrink-0 rounded-lg px-3 py-1 text-sm font-bold underline underline-offset-2"
+        aria-label="Dismiss this notice"
+      >
+        Dismiss
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  [data-alert-bar] [data-alert-frame].alert-info {
+    background: var(--color-emerald-50);
+    border-color: var(--color-emerald-100);
+    color: var(--color-emerald-950);
+  }
+  [data-alert-bar] [data-alert-frame].alert-reminder {
+    background: var(--color-gold-100);
+    border-color: var(--color-gold-500);
+    color: var(--color-reminder-700);
+  }
+  [data-alert-bar] [data-alert-frame].alert-urgent {
+    background: var(--color-urgent-700);
+    border-color: var(--color-urgent-700);
+    color: #fff;
+  }
+  [data-alert-bar] .alert-info [data-alert-label] { background: var(--color-emerald-900); color: #fff; }
+  [data-alert-bar] .alert-reminder [data-alert-label] { background: var(--color-gold-600); color: #fff; }
+  [data-alert-bar] .alert-urgent [data-alert-label] { background: #fff; color: var(--color-urgent-700); }
+</style>
+
+<script is:inline>
+  (function () {
+    var bar = document.querySelector('[data-alert-bar]');
+    if (!bar) return;
+    var frame = bar.querySelector('[data-alert-frame]');
+    var label = bar.querySelector('[data-alert-label]');
+    var msg = bar.querySelector('[data-alert-message]');
+    var expiry = bar.querySelector('[data-alert-expiry]');
+    var dismiss = bar.querySelector('[data-alert-dismiss]');
+
+    fetch('/api/alert', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (a) {
+        if (!a || !a.active || !a.message) return;
+        var id = String(a.id || a.message);
+        try { if (sessionStorage.getItem('szs-alert-dismissed-' + id)) return; } catch (e) {}
+        var sev = ['info', 'reminder', 'urgent'].indexOf(a.severity) >= 0 ? a.severity : 'info';
+        frame.classList.add('alert-' + sev);
+        if (sev === 'urgent') frame.setAttribute('role', 'alert');
+        label.textContent = sev === 'urgent' ? 'Urgent' : sev === 'reminder' ? 'Reminder' : 'Notice';
+        label.classList.remove('hidden');
+        msg.textContent = String(a.message).slice(0, 500);
+        if (a.expiresAt) {
+          var d = new Date(a.expiresAt);
+          if (!isNaN(d)) expiry.textContent = '(until ' + d.toLocaleString('en-IE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ')';
+        }
+        bar.hidden = false;
+        dismiss.addEventListener('click', function () {
+          bar.hidden = true;
+          try { sessionStorage.setItem('szs-alert-dismissed-' + id, '1'); } catch (e) {}
+        });
+      })
+      .catch(function () { /* endpoint absent (static preview) — bar stays hidden */ });
+  })();
+</script>

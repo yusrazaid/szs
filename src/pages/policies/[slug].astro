@@ -1,0 +1,156 @@
+---
+import Base from '../../layouts/Base.astro';
+import { policies, safeguardingNotice } from '../../data/policies';
+
+export function getStaticPaths() {
+  return policies.map((policy) => ({ params: { slug: policy.slug }, props: { policy } }));
+}
+const { policy } = Astro.props;
+
+const statusMeta: Record<string, { label: string; cls: string; note: string }> = {
+  'awaiting-ratification': {
+    label: 'Awaiting Board ratification',
+    cls: 'border-gold-500 bg-gold-100 text-reminder-700',
+    note: 'This policy is being re-verified and re-ratified by the Board of Management. The current signed version will be published here once complete.',
+  },
+  'draft-re-typeset': {
+    label: 'Re-typeset in progress',
+    cls: 'border-cream-200 bg-cream-100 text-ink-900',
+    note: 'This policy existed only as scanned images or an unformatted document. An accessible, searchable version is being prepared and proofread.',
+  },
+  published: {
+    label: 'Published',
+    cls: 'border-emerald-700 bg-emerald-50 text-emerald-950',
+    note: 'This is the current ratified version.',
+  },
+};
+const status = statusMeta[policy.status] ?? statusMeta['draft-re-typeset'];
+const isSafeguarding = policy.categoryOrder === 0;
+---
+
+<Base
+  title={policy.title}
+  description={`${policy.title} — ${policy.summary.slice(0, 120)}… Status and contact information for Shaheeda Zainab School, Dublin 15.`}
+>
+  <section class="border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page py-12">
+      <nav aria-label="Breadcrumb" class="mb-4 text-sm">
+        <a class="link-gold" href="/policies/">Policies & Safeguarding</a>
+        <span class="mx-2 text-ink-500" aria-hidden="true">/</span>
+        <span class="text-ink-700">{policy.title}</span>
+      </nav>
+      <h1 class="max-w-3xl text-3xl font-semibold sm:text-4xl">{policy.title}</h1>
+      <p class="mt-2 text-sm font-semibold uppercase tracking-wide text-gold-600">{policy.category}</p>
+    </div>
+  </section>
+
+  <section class="container-page mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+    <div class="grid gap-6">
+      <div class={`rounded-xl border-2 p-5 ${status.cls}`} role="note" data-policy-status>
+        <p class="font-bold">{status.label}</p>
+        <p class="mt-1 text-sm">{status.note}</p>
+        <p class="mt-2 text-sm" data-last-reviewed>
+          Last updated: {policy.lastReviewed ?? 'Review pending'}
+        </p>
+      </div>
+
+      <div class="card p-6 sm:p-8">
+        <h2 class="font-display text-2xl font-semibold text-emerald-950">What this policy covers</h2>
+        <p class="mt-3 text-ink-700">{policy.summary}</p>
+      </div>
+
+      {
+        policy.flags.length > 0 && (
+          <div class="card p-6 sm:p-8">
+            <h2 class="font-display text-xl font-semibold text-emerald-950">Status & next steps</h2>
+            <ul class="mt-3 grid gap-2">
+              {policy.flags.map((flag) => (
+                <li class="flex gap-3 text-sm text-ink-700">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-gold-500" aria-hidden="true" />
+                  {flag}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      {
+        isSafeguarding && (
+          <div class="card border-l-4 border-l-emerald-900 bg-emerald-50 p-6 sm:p-8">
+            <h2 class="font-display text-xl font-semibold text-emerald-950">Raising a safeguarding concern</h2>
+            <p class="mt-3 text-ink-900">{safeguardingNotice.body}</p>
+            <p class="mt-3 text-sm text-ink-700">
+              The Designated Liaison Person (DLP) and Deputy DLP are appointed by the Board of
+              Management. Their role-based contact details are available from the school office —
+              personal contact details are never published on this website.
+            </p>
+          </div>
+        )
+      }
+    </div>
+
+    <aside class="grid content-start gap-6">
+      <div class="card p-6">
+        <h2 class="font-display text-lg font-semibold text-emerald-950">Document</h2>
+        <div class="mt-4" data-download-slot>
+          {
+            policy.pdf ? (
+              <a href={policy.pdf} class="btn-primary w-full text-sm" download>
+                Download PDF
+              </a>
+            ) : (
+              <p class="rounded-lg bg-cream-100 p-4 text-sm text-ink-500">
+                The verified PDF will be available here once the school office publishes it.
+                Contact the office if you need a copy now.
+              </p>
+            )
+          }
+        </div>
+        <a href="/policies/" class="link-gold mt-4 inline-block text-sm font-semibold">← All policies</a>
+      </div>
+      <div class="card p-6">
+        <h2 class="font-display text-lg font-semibold text-emerald-950">Questions?</h2>
+        <p class="mt-2 text-sm text-ink-700">
+          Contact the school office — we are happy to explain any policy and provide accessible
+          formats on request.
+        </p>
+        <a href="/contact/" class="btn-secondary mt-4 w-full text-sm">Contact the office</a>
+      </div>
+    </aside>
+  </section>
+</Base>
+
+<script>
+  // Runtime overlay: enable the verified PDF + review date when published via D1.
+  const slug = location.pathname.split('/').filter(Boolean).pop() || '';
+  fetch('/api/policies', { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data: any) => {
+      const p = data?.policies?.find((x: any) => x.slug === slug);
+      if (!p) return;
+      if (p.lastReviewed) {
+        const lr = document.querySelector('[data-last-reviewed]');
+        if (lr) lr.textContent = `Last updated: ${new Date(p.lastReviewed + 'T00:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      }
+      if (p.pdf && p.status === 'published') {
+        const slot = document.querySelector('[data-download-slot]');
+        if (slot) {
+          slot.replaceChildren();
+          const a = document.createElement('a');
+          a.href = String(p.pdf);
+          a.download = '';
+          a.className = 'btn-primary w-full text-sm';
+          a.textContent = 'Download PDF';
+          slot.appendChild(a);
+        }
+        const banner = document.querySelector('[data-policy-status]');
+        if (banner) {
+          banner.className = 'rounded-xl border-2 p-5 border-emerald-700 bg-emerald-50 text-emerald-950';
+          const label = banner.querySelector('p');
+          if (label) label.textContent = 'Published';
+        }
+      }
+    })
+    .catch(() => {});
+</script>

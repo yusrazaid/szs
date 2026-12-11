@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import AlertBar from '../components/AlertBar.astro';
+import { school } from '../data/site.config';
+
+interface Props {
+  title: string;
+  description: string;
+  ogImage?: string;
+}
+const { title, description, ogImage = '/og-default.png' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, school.siteUrl).href;
+const fullTitle = title.includes('Shaheeda Zainab') ? title : `${title} — ${school.shortName}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'School',
+  name: school.name,
+  alternateName: school.shortName,
+  url: school.siteUrl,
+  email: school.email,
+  telephone: school.phone.e164,
+  foundingDate: String(school.foundedYear),
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: `${school.address.line1}, ${school.address.line2}`,
+    addressLocality: school.address.city,
+    addressCountry: 'IE',
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: school.geo.lat, longitude: school.geo.lng },
+  parentOrganization: { '@type': 'Organization', name: school.patron },
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0F4C3A" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={school.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(ogImage, school.siteUrl).href} />
+    <meta property="og:locale" content="en_IE" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL(ogImage, school.siteUrl).href} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <AlertBar />
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

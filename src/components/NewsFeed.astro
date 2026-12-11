@@ -1,0 +1,140 @@
+---
+/**
+ * News feed — hydrates GET /api/news (D1-backed, published via WhatsApp/admin).
+ * Static fallback: honest empty state. API data is rendered with
+ * createElement/textContent only (XSS-safe). Images come ONLY from the API
+ * (EXIF-stripped, consent-cleared uploads) — never legacy scraped photos.
+ */
+interface Props {
+  limit?: number;
+  filters?: boolean;
+}
+const { limit = 6, filters = false } = Astro.props;
+---
+
+<section data-news-feed data-limit={limit} aria-label="School news">
+  {
+    filters && (
+      <div class="mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter news by category" data-news-filters>
+        <button type="button" class="news-chip btn-secondary text-sm" data-category="all" aria-pressed="true">All</button>
+        <button type="button" class="news-chip btn-secondary text-sm" data-category="news" aria-pressed="false">News</button>
+        <button type="button" class="news-chip btn-secondary text-sm" data-category="event" aria-pressed="false">Events</button>
+        <button type="button" class="news-chip btn-secondary text-sm" data-category="announcement" aria-pressed="false">Announcements</button>
+      </div>
+    )
+  }
+  <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-news-grid>
+    <div class="card p-6 sm:col-span-2 lg:col-span-3" data-news-empty>
+      <h3 class="font-display text-xl font-semibold text-emerald-950">News & updates will appear here</h3>
+      <p class="mt-2 text-ink-700">
+        The school office posts news, events and photos directly — families will see them here as
+        soon as they are published. Check back soon, or contact the office for the latest updates.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const feeds = document.querySelectorAll<HTMLElement>('[data-news-feed]');
+  feeds.forEach((feed) => {
+    const grid = feed.querySelector<HTMLElement>('[data-news-grid]');
+    if (!grid) return;
+    const limit = Number(feed.dataset.limit || 6);
+    let items: any[] = [];
+    let active = 'all';
+
+    function el(tag: string, cls?: string, text?: string): HTMLElement {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+
+    function render() {
+      grid!.replaceChildren();
+      const shown = items.filter((i) => active === 'all' || i.category === active);
+      if (!shown.length) {
+        const empty = el('div', 'card p-6 sm:col-span-2 lg:col-span-3');
+        empty.appendChild(el('h3', 'font-display text-xl font-semibold text-emerald-950', 'No updates in this category yet'));
+        empty.appendChild(el('p', 'mt-2 text-ink-700', 'Published updates will appear here automatically.'));
+        grid!.appendChild(empty);
+        return;
+      }
+      shown.slice(0, limit).forEach((item) => {
+        const card = el('article', 'card overflow-hidden flex flex-col');
+        if (item.imageUrl) {
+          const img = document.createElement('img');
+          img.src = String(item.imageUrl);
+          img.alt = String(item.imageAlt || item.title || 'School news photo');
+          img.loading = 'lazy';
+          img.className = 'h-48 w-full object-cover cursor-zoom-in';
+          img.addEventListener('click', () => openLightbox(img.src, img.alt));
+          card.appendChild(img);
+        }
+        const body = el('div', 'p-5 flex flex-col gap-2 flex-1');
+        const meta = el('div', 'flex items-center gap-2 text-xs');
+        const badge = el('span', 'rounded-full bg-emerald-50 px-2.5 py-1 font-bold uppercase tracking-wide text-emerald-900', String(item.category || 'news'));
+        meta.appendChild(badge);
+        if (item.publishedAt) {
+          const time = document.createElement('time');
+          time.dateTime = String(item.publishedAt);
+          time.className = 'text-ink-500';
+          time.textContent = new Date(item.publishedAt).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' });
+          meta.appendChild(time);
+        }
+        body.appendChild(meta);
+        body.appendChild(el('h3', 'font-display text-lg font-semibold text-emerald-950', String(item.title || 'Update')));
+        const paras = String(item.body || '').split(/\n{2,}/).filter(Boolean);
+        paras.slice(0, 2).forEach((p) => body.appendChild(el('p', 'text-sm text-ink-700', p)));
+        if (paras.length > 2) {
+          const det = document.createElement('details');
+          const sum = el('summary', 'cursor-pointer text-sm font-semibold text-emerald-900', 'Read more');
+          det.appendChild(sum);
+          paras.slice(2).forEach((p) => det.appendChild(el('p', 'mt-2 text-sm text-ink-700', p)));
+          body.appendChild(det);
+        }
+        card.appendChild(body);
+        grid!.appendChild(card);
+      });
+    }
+
+    function openLightbox(src: string, alt: string) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'rounded-xl p-2 backdrop:bg-emerald-950/80 max-w-3xl';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt;
+      img.className = 'max-h-[80vh] w-auto rounded-lg';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'btn-secondary mt-2 w-full text-sm';
+      close.textContent = 'Close';
+      close.addEventListener('click', () => dialog.close());
+      dialog.appendChild(img);
+      dialog.appendChild(close);
+      dialog.addEventListener('close', () => dialog.remove());
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    }
+
+    feed.querySelectorAll<HTMLButtonElement>('[data-news-filters] button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        active = btn.dataset.category || 'all';
+        feed.querySelectorAll<HTMLButtonElement>('[data-news-filters] button').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b === btn))
+        );
+        render();
+      });
+    });
+
+    fetch(`/api/news?limit=${limit}`, { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (data && Array.isArray(data.items) && data.items.length) {
+          items = data.items;
+          render();
+        }
+      })
+      .catch(() => { /* static empty state remains */ });
+  });
+</script>

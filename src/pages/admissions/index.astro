@@ -1,0 +1,164 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import AdmissionsStatus from '../../components/AdmissionsStatus.astro';
+import ApplicationForm from '../../components/admissions/ApplicationForm.astro';
+import { defaults, school } from '../../data/site.config';
+
+const steps = [
+  { title: 'Enquire', body: 'Call or email the office with any questions — we are happy to help you decide.' },
+  { title: 'Submit application', body: 'Complete the form below. You will receive a reference number straight away.' },
+  { title: 'Meet & assess', body: 'The office arranges a friendly meeting and an age-appropriate assessment.' },
+  { title: 'Confirm place', body: 'If a place is offered, the office confirms enrolment steps and the fee schedule.' },
+];
+
+// Last published figures (legacy application forms, audit §7.1). The 2026/27
+// schedule is being confirmed by the office — rendered with a prominent notice.
+// The legacy 9-month plan figures had math mismatches (€15/€6 short) — NOT published.
+const fees = [
+  { item: 'Application fee (one-off, non-refundable)', primary: '€100', secondary: '€150' },
+  { item: 'Books fee (per year)', primary: '€180', secondary: 'To be confirmed' },
+  { item: 'Tuition (per year)', primary: '€3,120', secondary: '€4,200' },
+  { item: '12-month plan', primary: '€260 × 12', secondary: '€350 × 12' },
+  { item: '9-month plan', primary: 'Ask the office', secondary: 'Ask the office' },
+  { item: 'Discounts (last published)', primary: 'Ask the office', secondary: '10% lump-sum · 5% per sibling' },
+];
+
+const faqs = [
+  { q: 'What age can children start?', a: 'We enrol from Junior Infants through 6th Class. Entry-age requirements follow Department of Education rules — contact the office to confirm your child\'s entry year.' },
+  { q: 'What are the school hours?', a: 'The office will confirm the current school day and office hours for 2026/2027 — please call or email before making arrangements.' },
+  { q: 'Is there a uniform?', a: 'Yes — uniform requirements are maintained under Policies & Safeguarding (School Uniform). Suppliers and prices are being re-verified for the current year.' },
+  { q: 'How do fees work?', a: 'The last published schedule is shown above; the office confirms the current fee schedule before any payment. Fees are paid by direct debit; bank details are issued only after admission is confirmed.' },
+  { q: 'When is PPSN needed?', a: 'Only at enrolment, for Department of Education registration — never at application stage. We ask for the minimum data needed at each step.' },
+  { q: 'How is my child\'s medical information handled?', a: 'Medical details are optional at application (behind an explicit share choice), stored securely, used only for your child\'s care, and never published. You can also share privately at enrolment.' },
+  { q: 'Do you need a previous school report?', a: 'If your child attended another school or preschool, a report helps us plan support. It can be emailed to the office after you apply.' },
+  { q: 'Are there after-school options?', a: 'Contact the office for current after-school arrangements — options vary by year.' },
+  { q: 'What is the Secondary School pathway?', a: 'The secondary pathway is being confirmed by the school. Contact the office for current availability before applying — we will update this page once confirmed.' },
+  { q: 'Can I withdraw my application or change details?', a: 'Yes — email the office with your reference number. You can request access, correction or deletion of your data at any time.' },
+];
+---
+
+<Base
+  title={`Admissions ${defaults.admissionsYear}`}
+  description="Apply to Shaheeda Zainab Muslim Independent Primary School: admissions status, enrolment steps, last-published fees, native application form and parent FAQ. Junior Infants to 6th Class, Dublin 15."
+>
+  <section class="motif-band border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page py-14">
+      <p class="mb-3 text-sm font-bold uppercase tracking-widest text-gold-600">Join our school</p>
+      <h1 class="text-4xl font-semibold sm:text-5xl">Admissions {defaults.admissionsYear}</h1>
+      <p class="mt-4 max-w-2xl text-lg text-ink-700">
+        Four simple steps from enquiry to confirmed place. The status below is updated live by the
+        school office.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-page mt-10" aria-label="Admissions status">
+    <AdmissionsStatus />
+  </section>
+
+  <!-- Timeline -->
+  <section class="container-page mt-14" aria-labelledby="steps-h">
+    <SectionHeading kicker="How it works" title="Enrolment Timeline" id="steps-h" />
+    <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        steps.map((step, i) => (
+          <li class="card relative p-6">
+            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gold-500 font-display text-lg font-bold text-emerald-950">
+              {i + 1}
+            </span>
+            <h3 class="mt-3 font-display text-lg font-semibold text-emerald-950">{step.title}</h3>
+            <p class="mt-2 text-sm text-ink-700">{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <!-- Pathways -->
+  <section class="container-page mt-14" aria-labelledby="pathways-h">
+    <SectionHeading kicker="Choose a pathway" title="Primary & Secondary" id="pathways-h" />
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="card p-6 sm:p-8" id="primary">
+        <h3 class="font-display text-2xl font-semibold text-emerald-950">Primary School</h3>
+        <p class="mt-2 text-sm font-semibold uppercase tracking-wide text-gold-600">Junior Infants – 6th Class</p>
+        <p class="mt-3 text-ink-700">
+          The full Irish National Curriculum balanced with Quranic and Islamic studies — our core
+          pathway at Warrenstown House, Blanchardstown.
+        </p>
+        <a href="#apply" class="btn-primary mt-5 text-sm">Apply for Primary</a>
+      </div>
+      <div class="card p-6 sm:p-8" id="secondary">
+        <h3 class="font-display text-2xl font-semibold text-emerald-950">Secondary School</h3>
+        <p class="mt-2 text-sm font-semibold uppercase tracking-wide text-gold-600">Pathway being confirmed</p>
+        <p class="mt-3 rounded-lg bg-gold-100 p-3 text-sm font-semibold text-reminder-700" role="note">
+          The secondary pathway is being confirmed by the school — contact the office for current
+          availability before applying.
+        </p>
+        <a href="#apply" class="btn-secondary mt-5 text-sm">Apply for Secondary</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fees -->
+  <section class="container-page mt-14" aria-labelledby="fees-h">
+    <SectionHeading kicker="Fees" title="Fee Schedule" id="fees-h" />
+    <p class="mb-4 rounded-xl border border-gold-500 bg-gold-100 p-4 text-sm font-semibold text-reminder-700" role="note">
+      Last published figures — the {defaults.admissionsYear} fee schedule is being confirmed by the
+      school office. No payment is requested at application stage.
+    </p>
+    <div class="card overflow-x-auto">
+      <table class="w-full min-w-[34rem] text-left">
+        <caption class="sr-only">Last published fee schedule, primary and secondary pathways</caption>
+        <thead>
+          <tr class="border-b border-cream-200 bg-cream-100">
+            <th scope="col" class="p-4 text-sm font-bold uppercase tracking-wide text-emerald-950">Item</th>
+            <th scope="col" class="p-4 text-sm font-bold uppercase tracking-wide text-emerald-950">Primary</th>
+            <th scope="col" class="p-4 text-sm font-bold uppercase tracking-wide text-emerald-950">Secondary</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            fees.map((row) => (
+              <tr class="border-b border-cream-200 last:border-0">
+                <th scope="row" class="p-4 font-semibold text-ink-900">{row.item}</th>
+                <td class="p-4 text-ink-700">{row.primary}</td>
+                <td class="p-4 text-ink-700">{row.secondary}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-sm text-ink-500">
+      Questions about fees? Call <a class="link-gold" href={`tel:${school.phone.e164}`}>{school.phone.display}</a>
+      ({school.phone.hoursNote.toLowerCase()}) or email <a class="link-gold" href={`mailto:${school.email}`}>{school.email}</a>.
+    </p>
+  </section>
+
+  <!-- Application form -->
+  <section class="container-page mt-14" id="apply" aria-labelledby="apply-h">
+    <SectionHeading kicker="Apply online" title="Application Form" id="apply-h" />
+    <ApplicationForm />
+  </section>
+
+  <!-- FAQ -->
+  <section class="container-page mt-14 mb-4" aria-labelledby="faq-h">
+    <SectionHeading kicker="Parent questions" title="Admissions FAQ" id="faq-h" />
+    <div class="grid gap-3">
+      {
+        faqs.map((faq) => (
+          <details class="card group p-5">
+            <summary class="cursor-pointer list-none font-semibold text-emerald-950 marker:hidden">
+              <span class="flex items-center justify-between gap-4">
+                {faq.q}
+                <span class="text-gold-600 transition-transform group-open:rotate-45" aria-hidden="true">＋</span>
+              </span>
+            </summary>
+            <p class="mt-3 text-ink-700">{faq.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,31 @@
+# Legacy Weebly URLs → new IA (MIGRATION_AUDIT.md §10.1) — all 301 permanent.
+# Ship with the FIRST Cloudflare Pages build, before DNS cutover (audit blocker 13).
+/index.html / 301
+/about.html /about/ 301
+/ethos-statement.html /about/#ethos 301
+/staff--curriculum.html /about/#curriculum 301
+/saftey-certifications.html /policies/safety-certifications/ 301
+/safety-certifications.html /policies/safety-certifications/ 301
+/application.html /admissions/ 301
+/primary_application.html /admissions/#primary 301
+/secondary_application.html /admissions/#secondary 301
+/policies.html /policies/ 301
+/child-protection.html /policies/child-protection/ 301
+/anti-bullying-policy.html /policies/anti-bullying/ 301
+/administration-of-medicines-policy.html /policies/administration-of-medicines/ 301
+/attendance-and-absence-policy.html /policies/attendance-and-absence/ 301
+/healthy-eating-policy.html /policies/healthy-eating/ 301
+/code-of-behaviour.html /policies/code-of-behaviour/ 301
+/code-of-conduct-for-parents.html /policies/code-of-conduct-for-parents/ 301
+/complaint-procedure.html /policies/complaint-procedure/ 301
+/school-uniform.html /policies/school-uniform/ 301
+/car-parking.html /policies/car-parking/ 301
+/school-calendar.html /calendar-news/#calendar 301
+/blog--news.html /calendar-news/ 301
+/announcements.html /calendar-news/ 301
+/events--pictures.html /calendar-news/#events 301
+/100-days-of-school.html /calendar-news/ 301
+/google-doodle.html /calendar-news/ 301
+/links.html / 301
+/feedback.html /contact/#feedback 301
+/contact--location.html /contact/ 301

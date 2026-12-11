@@ -1,0 +1,32 @@
+{
+  "$comment": "Extracted from school-year-calendar__2026_-2027.pdf (created 2026-10-20) during the 2026-12-11 audit; independently re-verified by the completeness critic. Islamic-event dates carry verify:true — sign off against the Hijri calendar before go-live (audit §8.1, §11.23). Term 2/3 boundary not labelled in the PDF — Office Admin to confirm. Runtime events come from D1 via /api/events (Google Calendar ICS sync); this file is the build-time seed.",
+  "academicYear": "2026/2027",
+  "source": "migration-archive/documents/school-year-calendar__2026_-2027.pdf",
+  "events": [
+    { "id": "t1-first-day", "term": 1, "title": "First day of school", "start": "2026-08-31", "end": "2026-08-31", "type": "term", "verify": false },
+    { "id": "t1-seerah", "term": 1, "title": "Seerah event", "start": "2026-10-19", "end": "2026-10-19", "type": "event", "time": "11:15–11:45", "verify": false },
+    { "id": "t1-oct-break", "term": 1, "title": "Mid-term (October) break", "start": "2026-10-26", "end": "2026-10-30", "type": "break", "verify": false },
+    { "id": "t1-ptm1", "term": 1, "title": "First Parent/Teacher Meeting", "start": "2026-12-14", "end": "2026-12-14", "type": "meeting", "verify": false },
+    { "id": "t1-winter-event", "term": 1, "title": "Winter event", "start": "2026-12-21", "end": "2026-12-21", "type": "event", "time": "11:15–11:45", "verify": false },
+    { "id": "t1-winter-break", "term": 1, "title": "Winter break", "start": "2026-12-23", "end": "2027-01-05", "type": "break", "verify": false },
+    { "id": "t2-reopen", "term": 2, "title": "School reopens", "start": "2027-01-06", "end": "2027-01-06", "type": "term", "verify": false },
+    { "id": "t2-quran-arabic-exams", "term": 2, "title": "Quran & Arabic exams", "start": "2027-01-25", "end": "2027-01-29", "type": "exam", "verify": false },
+    { "id": "t2-feb-bank-holiday", "term": 2, "title": "Bank holiday (February)", "start": "2027-02-01", "end": "2027-02-01", "type": "holiday", "verify": false },
+    { "id": "t2-welcome-ramadan", "term": 2, "title": "Welcome Ramadan", "start": "2027-02-01", "end": "2027-02-01", "type": "event", "verify": true, "verifyNote": "PDF date inconsistent with the school's own March Eid break and the Hijri calendar — confirm actual Ramadan 2027 date" },
+    { "id": "t2-spring-break", "term": 2, "title": "Mid-term (spring) break", "start": "2027-02-18", "end": "2027-02-19", "type": "break", "verify": false },
+    { "id": "t2-ramadan-eid-break", "term": 2, "title": "Ramadan & Eid al-Fitr break", "start": "2027-03-01", "end": "2027-03-10", "type": "break", "verify": true, "verifyNote": "Lunar dates — sign off against Hijri calendar" },
+    { "id": "t2-eid-party", "term": 2, "title": "Eid party", "start": "2027-03-11", "end": "2027-03-11", "type": "event", "verify": true, "verifyNote": "Follows lunar Eid date" },
+    { "id": "t2-patricks-day", "term": 2, "title": "Bank holiday (St Patrick's Day)", "start": "2027-03-17", "end": "2027-03-17", "type": "holiday", "verify": false },
+    { "id": "t2-easter-monday", "term": 2, "title": "Bank holiday (Easter Monday)", "start": "2027-03-29", "end": "2027-03-29", "type": "holiday", "verify": false },
+    { "id": "t3-may-bank-holiday", "term": 3, "title": "Bank holiday (May)", "start": "2027-05-03", "end": "2027-05-03", "type": "holiday", "verify": false },
+    { "id": "t3-hajj-event", "term": 3, "title": "Hajj event", "start": "2027-05-10", "end": "2027-05-10", "type": "event", "verify": true, "verifyNote": "Islamic event — sign off against Hijri calendar" },
+    { "id": "t3-eid-adha", "term": 3, "title": "Eid al-Adha holiday", "start": "2027-05-17", "end": "2027-05-17", "type": "holiday", "verify": true, "verifyNote": "Lunar date — sign off against Hijri calendar" },
+    { "id": "t3-eid-party", "term": 3, "title": "Eid party", "start": "2027-05-18", "end": "2027-05-18", "type": "event", "verify": true, "verifyNote": "Follows lunar Eid date" },
+    { "id": "t3-june-bank-holiday", "term": 3, "title": "Bank holiday (June)", "start": "2027-06-07", "end": "2027-06-07", "type": "holiday", "verify": false },
+    { "id": "t3-quran-exams", "term": 3, "title": "Quran exams", "start": "2027-06-08", "end": "2027-06-11", "type": "exam", "verify": false },
+    { "id": "t3-arabic-exams", "term": 3, "title": "Arabic exams", "start": "2027-06-14", "end": "2027-06-18", "type": "exam", "verify": false },
+    { "id": "t3-graduation", "term": 3, "title": "Graduation day", "start": "2027-06-17", "end": "2027-06-17", "type": "event", "verify": false },
+    { "id": "t3-ptm2", "term": 3, "title": "Second Parent/Teacher Meeting", "start": "2027-06-28", "end": "2027-06-28", "type": "meeting", "verify": false },
+    { "id": "t3-last-day", "term": 3, "title": "Last day of school", "start": "2027-06-30", "end": "2027-06-30", "type": "term", "verify": false }
+  ]
+}

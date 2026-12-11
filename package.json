@@ -1,0 +1,34 @@
+{
+  "name": "szs-school-website",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shaheeda Zainab Muslim Independent Primary School — modern website + WhatsApp-first admin backend (Cloudflare Pages)",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "cf:dev": "wrangler pages dev dist --d1 DB=szs-db --r2 MEDIA=szs-media",
+    "cf:deploy": "wrangler pages deploy dist --project-name szs",
+    "d1:migrate:local": "wrangler d1 migrations apply szs-db --local",
+    "d1:migrate:remote": "wrangler d1 migrations apply szs-db --remote"
+  },
+  "dependencies": {
+    "astro": "^5.18.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.173.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

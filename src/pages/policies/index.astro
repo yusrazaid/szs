@@ -1,0 +1,149 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import PolicyCard from '../../components/policies/PolicyCard.astro';
+import { policies, policyCategories, safeguardingNotice } from '../../data/policies';
+
+const sorted = [...policies].sort((a, b) => a.categoryOrder - b.categoryOrder);
+---
+
+<Base
+  title="Policies & Safeguarding"
+  description="School policies and safeguarding information for Shaheeda Zainab Muslim Independent Primary School — child protection, behaviour, attendance, health & safety, governance and more."
+>
+  <section class="motif-band border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page py-14">
+      <p class="mb-3 text-sm font-bold uppercase tracking-widest text-gold-600">Transparency & care</p>
+      <h1 class="text-4xl font-semibold sm:text-5xl">Policies & Safeguarding</h1>
+      <p class="mt-4 max-w-2xl text-lg text-ink-700">
+        Every school policy, its current status, and how to raise a concern. Policies are
+        maintained by the Board of Management and published by the school office.
+      </p>
+    </div>
+  </section>
+
+  <!-- Safeguarding first -->
+  <section class="container-page mt-10" aria-labelledby="safeguarding-h">
+    <div class="card border-l-4 border-l-emerald-900 bg-emerald-50 p-6 sm:p-8">
+      <h2 id="safeguarding-h" class="font-display text-2xl font-semibold text-emerald-950">
+        {safeguardingNotice.title}
+      </h2>
+      <p class="mt-3 text-ink-900">{safeguardingNotice.body}</p>
+    </div>
+  </section>
+
+  <!-- Search + filters -->
+  <section class="container-page mt-12" aria-labelledby="all-policies-h">
+    <SectionHeading kicker="All policies" title="Find a Policy" id="all-policies-h" />
+    <div class="mb-6 grid gap-4 no-print">
+      <div>
+        <label for="policy-search" class="mb-1 block text-sm font-semibold text-ink-900">Search policies</label>
+        <input
+          id="policy-search"
+          type="search"
+          placeholder="e.g. medicines, bullying, attendance…"
+          class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+          aria-describedby="policy-search-hint"
+          data-policy-search
+        />
+        <p id="policy-search-hint" class="mt-1 text-sm text-ink-500">
+          Filters by title, category and description.
+          <span data-result-count aria-live="polite"></span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by category" data-category-filters>
+        <button type="button" class="btn-secondary text-sm" data-cat="all" aria-pressed="true">All categories</button>
+        {
+          policyCategories.map((cat) => (
+            <button type="button" class="btn-secondary text-sm" data-cat={cat.name} aria-pressed="false">
+              {cat.name}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-policy-grid>
+      {sorted.map((policy) => <PolicyCard policy={policy} />)}
+    </div>
+    <p class="card mt-6 hidden p-6 text-ink-700" data-no-results>
+      No policies match your search. Try a different word, or contact the office for help.
+    </p>
+  </section>
+
+  <section class="container-page mt-10 mb-4">
+    <p class="text-sm text-ink-500">
+      Status labels are honest by design: policies awaiting Board ratification or re-typesetting
+      are shown as pending rather than published out of date. Verified PDFs are uploaded by the
+      school office and appear here automatically.
+    </p>
+  </section>
+</Base>
+
+<script>
+  const grid = document.querySelector<HTMLElement>('[data-policy-grid]');
+  if (grid) {
+    const search = document.querySelector<HTMLInputElement>('[data-policy-search]');
+    const count = document.querySelector<HTMLElement>('[data-result-count]');
+    const noResults = document.querySelector<HTMLElement>('[data-no-results]');
+    const chips = document.querySelectorAll<HTMLButtonElement>('[data-category-filters] button');
+    let category = 'all';
+
+    function apply() {
+      const q = (search?.value || '').trim().toLowerCase();
+      let shown = 0;
+      grid!.querySelectorAll<HTMLElement>('[data-policy-card]').forEach((card) => {
+        const matchCat = category === 'all' || card.dataset.category === category;
+        const matchQ = !q || (card.dataset.search || '').includes(q);
+        const visible = matchCat && matchQ;
+        card.classList.toggle('hidden', !visible);
+        if (visible) shown++;
+      });
+      if (count) count.textContent = ` ${shown} of ${grid!.querySelectorAll('[data-policy-card]').length} shown.`;
+      noResults?.classList.toggle('hidden', shown > 0);
+    }
+
+    search?.addEventListener('input', apply);
+    chips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        category = chip.dataset.cat || 'all';
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        apply();
+      })
+    );
+    apply();
+
+    // Runtime overlay: published PDFs + review dates from D1.
+    fetch('/api/policies', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (!data || !Array.isArray(data.policies)) return;
+        data.policies.forEach((p: any) => {
+          const card = grid!.querySelector<HTMLElement>(`[data-policy-card][data-slug="${CSS.escape(String(p.slug))}"]`);
+          if (!card) return;
+          if (p.lastReviewed) {
+            const lr = card.querySelector('[data-last-reviewed]');
+            if (lr) lr.textContent = `Last updated: ${new Date(p.lastReviewed + 'T00:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+          }
+          if (p.pdf && p.status === 'published') {
+            const badge = card.querySelector('[data-status-badge]');
+            if (badge) {
+              badge.textContent = 'Published';
+              badge.className = 'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-950';
+            }
+            const disabled = card.querySelector('[data-download-disabled]');
+            if (disabled) {
+              const a = document.createElement('a');
+              a.href = String(p.pdf);
+              a.download = '';
+              a.className = 'btn-primary text-sm';
+              a.textContent = 'Download PDF';
+              a.setAttribute('data-download', '');
+              disabled.replaceWith(a);
+            }
+          }
+        });
+      })
+      .catch(() => {});
+  }
+</script>

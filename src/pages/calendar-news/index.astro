@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import CalendarTable from '../../components/calendar/CalendarTable.astro';
+import NewsFeed from '../../components/NewsFeed.astro';
+import seed from '../../data/term-dates.json';
+---
+
+<Base
+  title={`School Calendar & News ${seed.academicYear}`}
+  description="Term dates, holidays, exams and school events for 2026/2027 — with one-click calendar export and a printable schedule — plus the latest news from Shaheeda Zainab School, Dublin 15."
+>
+  <section class="motif-band border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page py-14">
+      <p class="mb-3 text-sm font-bold uppercase tracking-widest text-gold-600">Stay up to date</p>
+      <h1 class="text-4xl font-semibold sm:text-5xl">Calendar & News</h1>
+      <p class="mt-4 max-w-2xl text-lg text-ink-700">
+        Term dates for {seed.academicYear}, synced with the school's calendar, and news posted
+        directly by the school office.
+      </p>
+    </div>
+  </section>
+
+  <!-- Calendar -->
+  <section class="container-page mt-12" id="calendar" aria-labelledby="calendar-h">
+    <SectionHeading kicker={`${seed.academicYear} school year`} title="Term Dates & Events" id="calendar-h" />
+    <div class="mb-6 flex flex-wrap gap-3 no-print">
+      <a href="/api/calendar.ics" class="btn-primary text-sm" download>
+        Download full year (.ics)
+      </a>
+      <button type="button" class="btn-secondary text-sm" data-print-calendar>
+        Print schedule
+      </button>
+    </div>
+    <CalendarTable />
+    <p class="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-ink-700 no-print">
+      The school office maintains this calendar in Google Calendar; changes appear here
+      automatically. Urgent changes (such as weather closures) also appear in the notice bar at the
+      top of every page.
+    </p>
+  </section>
+
+  <!-- News -->
+  <section class="container-page mt-16" id="events" aria-labelledby="news-h">
+    <SectionHeading kicker="From the office" title="News & Announcements" id="news-h" />
+    <NewsFeed limit={12} filters />
+  </section>
+
+  <!-- Gallery (consent-gated) -->
+  <section class="container-page mt-16 mb-4" id="gallery" aria-labelledby="gallery-h">
+    <SectionHeading kicker="School life" title="Photo Gallery" id="gallery-h" />
+    <div class="card motif-band p-8 text-center">
+      <p class="mx-auto max-w-xl text-ink-700">
+        School photos appear here once parental consent has been verified. The school office
+        publishes approved photos directly — families can opt in or out at any time.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script is:inline>
+  document.querySelectorAll('[data-print-calendar]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.print(); });
+  });
+</script>

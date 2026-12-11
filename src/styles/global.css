@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+/* ============================================================
+   SZS Design System — warm, trustworthy Irish primary school
+   with understated Islamic heritage.
+   Palette: deep emerald #0F4C3A · warm cream #FAF8F4 ·
+   muted gold #C89B3C · crisp charcoal body text.
+   WCAG 2.1 AA: body >= 16px, contrast-checked pairs only.
+   ============================================================ */
+
+@theme {
+  /* Brand */
+  --color-emerald-950: #0a3327;
+  --color-emerald-900: #0f4c3a;   /* primary */
+  --color-emerald-800: #14604a;
+  --color-emerald-700: #1a7a5e;
+  --color-emerald-100: #dcebe4;
+  --color-emerald-50: #eef5f1;
+
+  --color-cream-50: #faf8f4;     /* page background */
+  --color-cream-100: #f4efe6;
+  --color-cream-200: #e9e1d2;
+
+  --color-gold-600: #a87f2a;     /* AA-safe gold for text on cream */
+  --color-gold-500: #c89b3c;     /* accent fills, borders, motifs */
+  --color-gold-100: #f3e8cf;
+
+  --color-ink-900: #232a26;      /* body text — 14.9:1 on cream */
+  --color-ink-700: #3d4640;      /* secondary text — 8.6:1 on cream */
+  --color-ink-500: #5c665f;      /* muted — 5.1:1 on cream (AA) */
+
+  /* Semantic */
+  --color-urgent-700: #9b2c2c;   /* closure banner bg — white text 7.1:1 */
+  --color-urgent-50: #fdeaea;
+  --color-reminder-700: #8a6116; /* reminder banner text on gold-100 */
+  --color-info-700: #14604a;
+
+  /* Type */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", "Georgia", serif;
+
+  /* Rhythm */
+  --radius-card: 0.875rem;
+  --shadow-card: 0 1px 3px rgb(15 76 58 / 0.08), 0 4px 14px rgb(15 76 58 / 0.06);
+}
+
+/* ---------- Base ---------- */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background-color: var(--color-cream-50);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  font-size: 1rem;              /* 16px minimum */
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--color-emerald-950);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold-500);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--color-gold-100);
+  color: var(--color-emerald-950);
+}
+
+/* ---------- Utilities ---------- */
+.container-page {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  .container-page { padding-inline: 1.5rem; }
+}
+
+/* Subtle geometric motif — understated Islamic heritage accent.
+   Eight-point star lattice as a faint section divider/hero backdrop. */
+.motif-band {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%230f4c3a' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M28 4 L34 22 L52 28 L34 34 L28 52 L22 34 L4 28 L22 22 Z'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--color-cream-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;             /* tap-friendly */
+  padding: 0.75rem 1.5rem;
+  background: var(--color-emerald-900);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 0.625rem;
+  transition: background-color 150ms ease;
+}
+.btn-primary:hover { background: var(--color-emerald-800); }
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  background: #fff;
+  color: var(--color-emerald-900);
+  font-weight: 600;
+  border: 2px solid var(--color-emerald-900);
+  border-radius: 0.625rem;
+  transition: background-color 150ms ease;
+}
+.btn-secondary:hover { background: var(--color-emerald-50); }
+
+.link-gold {
+  color: var(--color-gold-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-gold:hover { color: var(--color-emerald-900); }
+
+/* Skip link (WCAG 2.4.1) */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background: var(--color-emerald-900);
+  color: #fff;
+  border-radius: 0 0 0.5rem 0;
+}
+.skip-link:focus { left: 0; }
+
+/* Reduced motion (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print styles — term dates & policies print cleanly */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; color: #000; font-size: 12pt; }
+  .card { box-shadow: none; border: 1px solid #999; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; }
+}

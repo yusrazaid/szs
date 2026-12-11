@@ -1,0 +1,144 @@
+---
+/**
+ * Native term-dates schedule — static seed from term-dates.json (verified audit
+ * extraction), overlaid by GET /api/events (office updates + Google Calendar sync).
+ * Islamic lunar dates carry visible "to be confirmed" badges (claims discipline).
+ */
+import seed from '../../data/term-dates.json';
+import { formatDateRange, eventTypeLabels, eventTypeClasses, type SchoolEvent } from '../../lib/dates';
+
+const events = seed.events as SchoolEvent[];
+const terms = [1, 2, 3];
+---
+
+<div data-calendar-table>
+  {
+    terms.map((term) => (
+      <section class="card mb-6 overflow-hidden" aria-labelledby={`term-${term}-h`}>
+        <h3 id={`term-${term}-h`} class="border-b border-cream-200 bg-emerald-900 px-5 py-3 font-display text-lg font-semibold text-white">
+          Term {term}
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[36rem] text-left">
+            <caption class="sr-only">Term {term} dates and events, {seed.academicYear}</caption>
+            <thead>
+              <tr class="border-b border-cream-200 bg-cream-100 text-xs font-bold uppercase tracking-wide text-emerald-950">
+                <th scope="col" class="p-3">Date</th>
+                <th scope="col" class="p-3">Event</th>
+                <th scope="col" class="p-3">Type</th>
+                <th scope="col" class="p-3 no-print"><span class="sr-only">Add to calendar</span></th>
+              </tr>
+            </thead>
+            <tbody data-term-body={term}>
+              {events
+                .filter((ev) => ev.term === term)
+                .map((ev) => (
+                  <tr class="border-b border-cream-200 align-top last:border-0" data-event-id={ev.id}>
+                    <td class="p-3 text-sm font-semibold whitespace-nowrap text-emerald-900">
+                      {formatDateRange(ev.start, ev.end)}
+                      {ev.time && <span class="block font-normal text-ink-500">{ev.time}</span>}
+                    </td>
+                    <td class="p-3 text-sm text-ink-900">
+                      {ev.title}
+                      {ev.verify && (
+                        <span class="mt-1 block w-fit rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-reminder-700" title={ev.verifyNote}>
+                          date to be confirmed
+                        </span>
+                      )}
+                    </td>
+                    <td class="p-3">
+                      <span class={`inline-block rounded-lg px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${eventTypeClasses[ev.type] || 'bg-cream-200 text-ink-900'}`}>
+                        {eventTypeLabels[ev.type] || ev.type}
+                      </span>
+                    </td>
+                    <td class="p-3 no-print">
+                      <a class="link-gold text-xs font-semibold whitespace-nowrap" href={`/api/calendar.ics?event=${ev.id}`}>
+                        Add to calendar
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))
+  }
+  <p class="text-sm text-ink-500">
+    Dates marked “to be confirmed” follow the lunar (Hijri) calendar and are signed off by the
+    school before publication. Term boundaries are confirmed by the school office.
+  </p>
+</div>
+
+<script>
+  import seed from '../../data/term-dates.json';
+  import { formatDateRange, eventTypeLabels, eventTypeClasses } from '../../lib/dates';
+
+  document.querySelectorAll<HTMLElement>('[data-calendar-table]').forEach((root) => {
+    fetch('/api/events', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (!data || !Array.isArray(data.events) || !data.events.length) return;
+        const byId = new Map<string, any>();
+        (seed.events as any[]).forEach((e) => byId.set(e.id, e));
+        data.events.forEach((e: any) => byId.set(e.id, { ...byId.get(e.id), ...e }));
+        const all = [...byId.values()].sort((a, b) => a.start.localeCompare(b.start));
+
+        [1, 2, 3].forEach((term) => {
+          const tbody = root.querySelector<HTMLElement>(`[data-term-body="${term}"]`);
+          if (!tbody) return;
+          const rows = all.filter((e) => Number(e.term) === term);
+          if (!rows.length) return;
+          tbody.replaceChildren();
+          rows.forEach((ev) => {
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-cream-200 align-top last:border-0';
+            tr.dataset.eventId = ev.id;
+
+            const tdDate = document.createElement('td');
+            tdDate.className = 'p-3 text-sm font-semibold whitespace-nowrap text-emerald-900';
+            tdDate.textContent = formatDateRange(ev.start, ev.end);
+            if (ev.time) {
+              const t = document.createElement('span');
+              t.className = 'block font-normal text-ink-500';
+              t.textContent = ev.time;
+              tdDate.appendChild(t);
+            }
+
+            const tdTitle = document.createElement('td');
+            tdTitle.className = 'p-3 text-sm text-ink-900';
+            tdTitle.textContent = ev.title;
+            if (ev.verify) {
+              const v = document.createElement('span');
+              v.className = 'mt-1 block w-fit rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-reminder-700';
+              v.title = ev.verifyNote || '';
+              v.textContent = 'date to be confirmed';
+              tdTitle.appendChild(v);
+            }
+
+            const tdType = document.createElement('td');
+            tdType.className = 'p-3';
+            const badge = document.createElement('span');
+            badge.className = `inline-block rounded-lg px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${eventTypeClasses[ev.type] || 'bg-cream-200 text-ink-900'}`;
+            badge.textContent = eventTypeLabels[ev.type] || ev.type;
+            tdType.appendChild(badge);
+
+            const tdIcs = document.createElement('td');
+            tdIcs.className = 'p-3 no-print';
+            const a = document.createElement('a');
+            a.className = 'link-gold text-xs font-semibold whitespace-nowrap';
+            a.href = `/api/calendar.ics?event=${encodeURIComponent(ev.id)}`;
+            a.textContent = 'Add to calendar';
+            tdIcs.appendChild(a);
+
+            tr.appendChild(tdDate);
+            tr.appendChild(tdTitle);
+            tr.appendChild(tdType);
+            tr.appendChild(tdIcs);
+            tbody.appendChild(tr);
+          });
+        });
+      })
+      .catch(() => { /* static seed remains */ });
+  });
+</script>

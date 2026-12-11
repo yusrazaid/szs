@@ -1,0 +1,82 @@
+---
+/**
+ * Live admissions status card — hydrates GET /api/config (D1 site_config).
+ * Static fallback: defaults from site.config.ts. The office changes this via
+ * WhatsApp ("ADMISSIONS: OPEN 2026/2027") or the /admin portal — no redeploy.
+ */
+import { defaults, school } from '../data/site.config';
+
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
+
+const state = {
+  open: { label: 'Applications Open', cls: 'bg-emerald-900 text-white', note: 'Applications are being accepted for the current intake.' },
+  waitlist: { label: 'Waitlist Open', cls: 'bg-gold-500 text-emerald-950', note: 'Places are currently full — join the waitlist and the office will contact you if a place becomes available.' },
+  closed: { label: 'Applications Closed', cls: 'bg-ink-700 text-white', note: 'Applications are not being accepted at the moment. Contact the office to ask about the next intake.' },
+};
+const initial = state[defaults.admissionsStatus];
+---
+
+<div
+  class:list={['card overflow-hidden', compact ? 'p-5' : 'p-6 sm:p-8']}
+  data-admissions-status
+  aria-live="polite"
+>
+  <div class="flex flex-wrap items-center gap-3">
+    <span class="rounded-full px-4 py-2 text-sm font-bold uppercase tracking-wide" data-status-badge class:list={initial.cls}>
+      {initial.label}
+    </span>
+    <span class="text-sm font-semibold text-ink-700">
+      Academic year <span data-status-year>{defaults.admissionsYear}</span>
+    </span>
+  </div>
+  <p class="mt-3 text-ink-700" data-status-note>{initial.note}</p>
+  <p class="mt-2 hidden text-sm text-ink-500" data-status-dates></p>
+  {
+    !compact && (
+      <p class="mt-4 text-sm text-ink-500">
+        Status is updated live by the school office. Questions? Call{' '}
+        <a class="link-gold" href={`tel:${school.phone.e164}`}>{school.phone.display}</a>{' '}
+        ({school.phone.hoursNote.toLowerCase()}).
+      </p>
+    )
+  }
+</div>
+
+<script>
+  const STATES: Record<string, { label: string; cls: string; note: string }> = {
+    open: { label: 'Applications Open', cls: 'bg-emerald-900 text-white', note: 'Applications are being accepted for the current intake.' },
+    waitlist: { label: 'Waitlist Open', cls: 'bg-gold-500 text-emerald-950', note: 'Places are currently full — join the waitlist and the office will contact you if a place becomes available.' },
+    closed: { label: 'Applications Closed', cls: 'bg-ink-700 text-white', note: 'Applications are not being accepted at the moment. Contact the office to ask about the next intake.' },
+  };
+  document.querySelectorAll<HTMLElement>('[data-admissions-status]').forEach((card) => {
+    fetch('/api/config', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg: any) => {
+        if (!cfg) return;
+        const s = STATES[cfg.admissionsStatus];
+        const badge = card.querySelector<HTMLElement>('[data-status-badge]');
+        if (s && badge) {
+          badge.textContent = s.label;
+          badge.className = `rounded-full px-4 py-2 text-sm font-bold uppercase tracking-wide ${s.cls}`;
+          const note = card.querySelector<HTMLElement>('[data-status-note]');
+          if (note) note.textContent = s.note;
+        }
+        const year = card.querySelector<HTMLElement>('[data-status-year]');
+        if (year && cfg.admissionsYear) year.textContent = String(cfg.admissionsYear);
+        const dates = card.querySelector<HTMLElement>('[data-status-dates]');
+        if (dates && (cfg.intakeOpenDate || cfg.intakeCloseDate)) {
+          const fmt = (iso: string) =>
+            new Date(iso + 'T00:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' });
+          const bits: string[] = [];
+          if (cfg.intakeOpenDate) bits.push(`Intake opens ${fmt(cfg.intakeOpenDate)}`);
+          if (cfg.intakeCloseDate) bits.push(`closes ${fmt(cfg.intakeCloseDate)}`);
+          dates.textContent = bits.join(' · ');
+          dates.classList.remove('hidden');
+        }
+      })
+      .catch(() => { /* static fallback remains */ });
+  });
+</script>

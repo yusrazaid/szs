@@ -1,0 +1,64 @@
+---
+import { nav, school } from '../data/site.config';
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-16 border-t-4 border-gold-500 bg-emerald-950 text-cream-50 no-print">
+  <div class="container-page grid gap-10 py-12 md:grid-cols-3">
+    <div>
+      <h2 class="font-display text-lg font-semibold text-white">{school.shortName}</h2>
+      <p class="mt-3 text-sm leading-relaxed text-cream-100/90">
+        {school.address.line1}<br />
+        {school.address.line2}, {school.address.city}<br />
+        {school.address.country}
+        {school.address.eircode && <><br />{school.address.eircode}</>}
+      </p>
+      <p class="mt-3 text-sm">
+        <a class="link-gold" href={school.mapsUrl} rel="noopener" target="_blank">Open in Google Maps</a>
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-display text-lg font-semibold text-white">Contact the office</h2>
+      <ul class="mt-3 space-y-2 text-sm">
+        <li>
+          <a class="link-gold" href={`tel:${school.phone.e164}`}>{school.phone.display}</a>
+          <span class="block text-cream-100/75">{school.phone.hoursNote}</span>
+        </li>
+        <li>
+          <a class="link-gold" href={`mailto:${school.email}`}>{school.email}</a>
+        </li>
+        <li class="pt-2 text-cream-100/75">
+          For enquiries and feedback, use our
+          <a class="link-gold" href="/contact/#feedback">contact form</a>.
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="font-display text-lg font-semibold text-white">Quick links</h2>
+      <ul class="mt-3 grid gap-2 text-sm">
+        {
+          nav.slice(1).map((item) => (
+            <li>
+              <a class="link-gold" href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a class="link-gold" href="/policies/child-protection/">Safeguarding — DLP contact via office</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-emerald-800">
+    <div class="container-page flex flex-col gap-2 py-5 text-xs text-cream-100/70 sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {school.name}. Operated under {school.patron}.</p>
+      {/* Roll number from the 2023 safeguarding statement — VERIFY before go-live (audit §11.15/26) */}
+      <p>Department of Education roll no. {school.rollNumber} · Est. {school.foundedYear}</p>
+    </div>
+  </div>
+</footer>

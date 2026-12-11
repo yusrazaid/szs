@@ -1,0 +1,114 @@
+---
+import Logo from './Logo.astro';
+import { nav, school } from '../data/site.config';
+
+const pathname = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? pathname === '/' : pathname.startsWith(href);
+---
+
+<header class="sticky top-0 z-40 border-b border-cream-200 bg-cream-50/95 backdrop-blur no-print">
+  <div class="container-page flex items-center justify-between gap-4 py-3">
+    <a href="/" class="flex items-center gap-3 shrink-0" aria-label={`${school.shortName} — home`}>
+      <Logo size={44} />
+      <span class="leading-tight">
+        <span class="block font-display text-lg font-semibold text-emerald-950">Shaheeda Zainab</span>
+        <span class="block text-xs font-medium tracking-wide text-ink-500 uppercase">Muslim Independent Primary School</span>
+      </span>
+    </a>
+
+    <nav aria-label="Main" class="hidden lg:block">
+      <ul class="flex items-center gap-1">
+        {
+          nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+                class:list={[
+                  'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                  isActive(item.href)
+                    ? 'bg-emerald-900 text-white'
+                    : 'text-ink-700 hover:bg-emerald-50 hover:text-emerald-900',
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href="/admissions/" class="btn-primary hidden sm:inline-flex text-sm">Apply Now</a>
+      <button
+        type="button"
+        class="lg:hidden inline-flex h-12 w-12 items-center justify-center rounded-lg border-2 border-emerald-900 text-emerald-900"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        data-menu-button
+      >
+        <span class="sr-only">Menu</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" data-menu-icon-open></path>
+          <path d="M6 6l12 12M18 6L6 18" data-menu-icon-close class="hidden"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" hidden class="lg:hidden border-t border-cream-200 bg-white">
+    <nav aria-label="Mobile" class="container-page py-3">
+      <ul class="grid gap-1">
+        {
+          nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+                class:list={[
+                  'block rounded-lg px-4 py-3 text-base font-semibold',
+                  isActive(item.href) ? 'bg-emerald-900 text-white' : 'text-ink-900 hover:bg-emerald-50',
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li class="pt-2">
+          <a href="/admissions/" class="btn-primary w-full">Apply Now</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script is:inline>
+  (function () {
+    var btn = document.querySelector('[data-menu-button]');
+    var panel = document.getElementById('mobile-menu');
+    if (!btn || !panel) return;
+    var iconOpen = btn.querySelector('[data-menu-icon-open]');
+    var iconClose = btn.querySelector('[data-menu-icon-close]');
+    function setOpen(open) {
+      btn.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+      if (iconOpen) iconOpen.classList.toggle('hidden', open);
+      if (iconClose) iconClose.classList.toggle('hidden', !open);
+    }
+    btn.addEventListener('click', function () {
+      setOpen(btn.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('a')) setOpen(false);
+    });
+  })();
+</script>

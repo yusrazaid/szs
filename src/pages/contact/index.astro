@@ -1,0 +1,102 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import ContactForm from '../../components/contact/ContactForm.astro';
+import { school } from '../../data/site.config';
+---
+
+<Base
+  title="Contact & Location"
+  description="Contact Shaheeda Zainab Muslim Independent Primary School: Warrenstown House, Blanchardstown, Dublin 15. Call 086 881 2894 during school hours, email info@szainabschool.com, or send an enquiry."
+>
+  <section class="motif-band border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page py-14">
+      <p class="mb-3 text-sm font-bold uppercase tracking-widest text-gold-600">We're here to help</p>
+      <h1 class="text-4xl font-semibold sm:text-5xl">Contact & Location</h1>
+      <p class="mt-4 max-w-2xl text-lg text-ink-700">
+        Call, email or visit — the school office responds during school hours.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-page mt-12 grid gap-6 lg:grid-cols-2">
+    <!-- Contact details -->
+    <div class="card p-6 sm:p-8">
+      <h2 class="font-display text-2xl font-semibold text-emerald-950">School office</h2>
+      <address class="mt-4 grid gap-4 not-italic">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-gold-600">Address</p>
+          <p class="mt-1 text-ink-900">
+            {school.patron}<br />
+            {school.address.line1}, {school.address.line2}<br />
+            {school.address.city}, {school.address.country}
+          </p>
+          {
+            school.address.eircode ? (
+              <p class="text-ink-900">{school.address.eircode}</p>
+            ) : (
+              <p class="mt-1 text-sm text-ink-500">Eircode: to be confirmed</p>
+            )
+          }
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-gold-600">Phone</p>
+          <p class="mt-1">
+            <a class="btn-primary text-base" href={`tel:${school.phone.e164}`}>
+              Call {school.phone.display}
+            </a>
+          </p>
+          <p class="mt-2 text-sm text-ink-500">{school.phone.hoursNote} — actual office hours to be confirmed.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-gold-600">Email</p>
+          <p class="mt-1">
+            <a class="link-gold text-lg font-semibold" href={`mailto:${school.email}`}>{school.email}</a>
+          </p>
+        </div>
+      </address>
+    </div>
+
+    <!-- Map (no third-party iframe — GDPR) -->
+    <div class="card overflow-hidden">
+      <div class="motif-band flex h-56 items-center justify-center bg-emerald-50">
+        <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#0F4C3A" stroke-width="1.6" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      </div>
+      <div class="p-6">
+        <h2 class="font-display text-xl font-semibold text-emerald-950">Find us</h2>
+        <p class="mt-2 text-sm text-ink-700">
+          {school.address.line1}, {school.address.line2}, {school.address.city}
+          <span class="block text-ink-500">Coordinates: {school.geo.lat}, {school.geo.lng}</span>
+        </p>
+        <a href={school.mapsUrl} class="btn-secondary mt-4 text-sm" target="_blank" rel="noopener">
+          Open in Google Maps (new tab)
+        </a>
+        <p class="mt-3 text-xs text-ink-500">
+          The interactive map opens only when you choose — no third-party trackers load on this page.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Parking / drop-off -->
+  <section class="container-page mt-6">
+    <a href="/policies/car-parking/" class="card flex flex-wrap items-center justify-between gap-4 p-6 transition-colors hover:border-emerald-700 hover:bg-emerald-50">
+      <span>
+        <span class="block font-display text-lg font-semibold text-emerald-950">Drop-off & parking</span>
+        <span class="block text-sm text-ink-700">
+          Guidance for the shared Warrenstown House campus — please follow the school's parking policy for everyone's safety.
+        </span>
+      </span>
+      <span class="btn-secondary text-sm">Read guidance</span>
+    </a>
+  </section>
+
+  <!-- Enquiry & feedback form -->
+  <section class="container-page mt-14 mb-4" id="feedback" aria-labelledby="feedback-h">
+    <SectionHeading kicker="Enquiry & feedback" title="Send Us a Message" id="feedback-h" />
+    <ContactForm />
+  </section>
+</Base>

@@ -1,0 +1,122 @@
+---
+import Base from '../layouts/Base.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import NewsFeed from '../components/NewsFeed.astro';
+import UpcomingEvents from '../components/UpcomingEvents.astro';
+import AdmissionsStatus from '../components/AdmissionsStatus.astro';
+import { school, ethos, quickLinks, atAGlance } from '../data/site.config';
+
+const icons: Record<string, string> = {
+  calendar:
+    'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
+  phone:
+    'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z',
+  pencil: 'M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z',
+};
+---
+
+<Base
+  title={`${school.name} — Blanchardstown, Dublin 15`}
+  description="Shaheeda Zainab Muslim Independent Primary School balances the Irish National Curriculum with Quranic and Islamic studies. Junior Infants to 6th Class in Blanchardstown, Dublin 15. Est. 2014."
+>
+  <!-- Hero -->
+  <section class="motif-band border-b border-cream-200 bg-cream-100/60">
+    <div class="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+      <div>
+        <p class="mb-3 text-sm font-bold uppercase tracking-widest text-gold-600">
+          Est. {school.foundedYear} · {school.address.city}
+        </p>
+        <h1 class="text-4xl font-semibold sm:text-5xl">{school.name}</h1>
+        <p class="mt-5 max-w-2xl text-lg text-ink-700">{ethos.statement}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/admissions/" class="btn-primary">Apply Now</a>
+          <a href="/calendar-news/#calendar" class="btn-secondary">School Calendar</a>
+        </div>
+      </div>
+      <div class="card p-6">
+        <h2 class="font-display text-lg font-semibold text-emerald-950">Admissions</h2>
+        <div class="mt-3">
+          <AdmissionsStatus compact />
+        </div>
+        <a href="/admissions/" class="link-gold mt-4 inline-block text-sm font-semibold">
+          Admissions steps, fees & FAQ →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick-access parent bar -->
+  <section class="container-page -mt-8 relative z-10" aria-label="Quick access for parents">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        quickLinks.map((link) => (
+          <a
+            href={link.href}
+            class="card flex items-center gap-4 p-5 transition-colors hover:border-emerald-700 hover:bg-emerald-50"
+          >
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-white">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d={icons[link.icon]} />
+              </svg>
+            </span>
+            <span class="font-semibold text-emerald-950">{link.label}</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- At a glance -->
+  <section class="container-page mt-14" aria-label="School at a glance">
+    <div class="card grid divide-y divide-cream-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+      {
+        atAGlance.map((item) => (
+          <div class="p-6 text-center">
+            <p class="text-xs font-bold uppercase tracking-widest text-gold-600">{item.label}</p>
+            <p class="mt-2 font-display text-lg font-semibold text-emerald-950">{item.value}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- News & events -->
+  <section class="container-page mt-16">
+    <SectionHeading kicker="From the school office" title="Latest News & Events" />
+    <div class="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
+      <div>
+        <h3 class="mb-4 font-display text-xl font-semibold text-emerald-950">News</h3>
+        <NewsFeed limit={3} />
+      </div>
+      <div>
+        <h3 class="mb-4 font-display text-xl font-semibold text-emerald-950">Coming up</h3>
+        <UpcomingEvents limit={4} />
+        <a href="/calendar-news/#calendar" class="link-gold mt-4 inline-block text-sm font-semibold">
+          Full term dates & calendar →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Community -->
+  <section class="container-page mt-16">
+    <div class="card motif-band p-8 sm:p-10">
+      <SectionHeading kicker="Our community" title="Community & Parent Voices" />
+      <div class="grid gap-8 md:grid-cols-2">
+        <p class="text-ink-700">
+          Shaheeda Zainab School is a community school — families, staff and the wider
+          Blanchardstown community shape school life together. Updates from our community
+          appear in the news feed above as the office publishes them.
+        </p>
+        <div class="rounded-xl border border-cream-200 bg-white/80 p-6">
+          <h3 class="font-display text-lg font-semibold text-emerald-950">Parent voices</h3>
+          <p class="mt-2 text-sm text-ink-700">
+            Testimonials from our families will be shared here with their permission.
+            Photos of school life appear only where parental consent has been verified.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
