@@ -1,0 +1,26 @@
+# Optional calendar pre-warm worker (Channel C optimisation).
+# Deploy: npx wrangler deploy --config wrangler.cron.toml
+# Shares the same D1 database as the Pages project.
+
+name = "szs-calendar-sync"
+main = "worker/calendar-sync.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "szs-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+SITE_URL = "https://szainabschool.com"
+SCHOOL_NAME = "Shaheeda Zainab Muslim Independent Primary School"
+CONTACT_FORWARD_EMAIL = "info@szainabschool.com"
+CONTACT_PHONE = "+353868812894"
+EMAIL_FROM = "website@szainabschool.com"
+CALENDAR_CACHE_TTL_SECONDS = "900"
+# GOOGLE_CALENDAR_ICS_URL is a secret (may be the calendar's private ICS address):
+#   npx wrangler secret put GOOGLE_CALENDAR_ICS_URL --config wrangler.cron.toml

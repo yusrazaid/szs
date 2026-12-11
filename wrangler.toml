@@ -1,0 +1,39 @@
+# Cloudflare Pages project config — szs (Shaheeda Zainab School)
+# Frontend: Astro static build → dist/
+# Backend:  Pages Functions in /functions (D1 + R2 bindings below)
+#
+# Local dev:  npm run build && npm run cf:dev
+# Deploy:     git push to main → Cloudflare Pages auto-deploys (see DEPLOYMENT.md)
+# Secrets:    npx wrangler pages secret put <NAME> --project-name szs
+#             (WHATSAPP_ACCESS_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN,
+#              AUTH_SECRET, RESEND_API_KEY, TURNSTILE_SECRET_KEY, GEMINI_API_KEY)
+
+name = "szs"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "szs-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"   # wrangler d1 create szs-db
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "szs-media"                     # wrangler r2 bucket create szs-media
+
+[vars]
+SITE_URL = "https://szainabschool.com"
+SCHOOL_NAME = "Shaheeda Zainab Muslim Independent Primary School"
+CONTACT_FORWARD_EMAIL = "info@szainabschool.com"
+CONTACT_PHONE = "+353868812894"
+WHATSAPP_API_VERSION = "v21.0"
+LLM_FORMATTING_ENABLED = "false"
+GEMINI_MODEL = "gemini-2.0-flash"
+CALENDAR_CACHE_TTL_SECONDS = "900"
+EMAIL_FROM = "website@szainabschool.com"
+# Non-secret runtime config; live values live in D1 site_config.
+# ALLOWED_ADMINS / ALLOWED_ADMIN_EMAILS are secrets (contain personal numbers/emails):
+#   npx wrangler pages secret put ALLOWED_ADMINS --project-name szs
+#   npx wrangler pages secret put ALLOWED_ADMIN_EMAILS --project-name szs

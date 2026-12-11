@@ -1,0 +1,440 @@
+---
+/**
+ * /admin — ultra-simple mobile admin portal (Channel B).
+ * Auth: Cloudflare Access (when configured) or email magic link.
+ * Static shell + vanilla JS against /admin/api/* (X-SZS-Client CSRF header).
+ * noindex: never appears in search results.
+ */
+import '../styles/global.css';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>School Admin — Shaheeda Zainab School</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="min-h-screen bg-[#FAF8F4] text-[#232A26]" style="font-family: system-ui, sans-serif;">
+    <div class="mx-auto max-w-3xl px-4 py-6">
+      <header class="mb-6 flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold text-[#0F4C3A]">School Website Admin</h1>
+          <p class="text-sm text-[#5c665f]" data-who>Checking sign-in…</p>
+        </div>
+        <button data-logout class="hidden rounded-lg border-2 border-[#0F4C3A] px-4 py-2 text-sm font-semibold text-[#0F4C3A]">Sign out</button>
+      </header>
+
+      <!-- Login view -->
+      <section data-login class="hidden rounded-xl border border-[#e9e1d2] bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-[#0F4C3A]">Sign in</h2>
+        <p class="mt-1 text-sm text-[#5c665f]">Enter your approved school email — we'll send a one-time sign-in link.</p>
+        <form data-login-form class="mt-4 grid gap-3">
+          <label class="text-sm font-semibold" for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" required autocomplete="email"
+            class="rounded-lg border-2 border-[#e9e1d2] p-3" placeholder="you@szainabschool.com" />
+          <button class="min-h-12 rounded-lg bg-[#0F4C3A] px-5 font-semibold text-white">Send sign-in link</button>
+          <p data-login-msg class="hidden rounded-lg bg-[#eef5f1] p-3 text-sm font-semibold text-[#0F4C3A]" role="status"></p>
+        </form>
+      </section>
+
+      <!-- Dashboard -->
+      <section data-dashboard class="hidden">
+        <nav class="mb-5 flex flex-wrap gap-2" aria-label="Admin sections" data-tabs>
+          <button data-tab="alert" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Live Alert</button>
+          <button data-tab="news" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">News & Photos</button>
+          <button data-tab="policies" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Policies</button>
+          <button data-tab="admissions" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Admissions</button>
+          <button data-tab="admins" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Admins & Audit</button>
+          <button data-tab="submissions" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Submissions</button>
+        </nav>
+        <p data-flash class="mb-4 hidden rounded-lg p-3 text-sm font-semibold" role="status"></p>
+        <div data-panel="alert" class="hidden"></div>
+        <div data-panel="news" class="hidden"></div>
+        <div data-panel="policies" class="hidden"></div>
+        <div data-panel="admissions" class="hidden"></div>
+        <div data-panel="admins" class="hidden"></div>
+        <div data-panel="submissions" class="hidden"></div>
+      </section>
+    </div>
+
+    <script is:inline>
+      (function () {
+        var $ = function (s, r) { return (r || document).querySelector(s); };
+        var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+        function el(tag, cls, text) {
+          var n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text !== undefined) n.textContent = text;
+          return n;
+        }
+        var CARD = 'rounded-xl border border-[#e9e1d2] bg-white p-5 shadow-sm';
+        var INPUT = 'w-full rounded-lg border-2 border-[#e9e1d2] p-3';
+        var BTN = 'min-h-12 rounded-lg bg-[#0F4C3A] px-5 font-semibold text-white';
+        var BTN2 = 'min-h-11 rounded-lg border-2 border-[#0F4C3A] px-4 text-sm font-semibold text-[#0F4C3A]';
+        var LABEL = 'mb-1 block text-sm font-semibold';
+
+        function api(path, opts) {
+          opts = opts || {};
+          opts.headers = Object.assign({ 'X-SZS-Client': 'szs-admin' }, opts.headers || {});
+          if (opts.json !== undefined) {
+            opts.method = opts.method || 'POST';
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(opts.json);
+            delete opts.json;
+          }
+          return fetch(path, opts).then(function (r) {
+            return r.json().catch(function () { return null; }).then(function (data) {
+              if (!r.ok) throw new Error((data && data.error) || ('Request failed (' + r.status + ')'));
+              return data;
+            });
+          });
+        }
+
+        function flash(msg, ok) {
+          var f = $('[data-flash]');
+          f.textContent = msg;
+          f.className = 'mb-4 rounded-lg p-3 text-sm font-semibold ' + (ok === false ? 'bg-[#fdeaea] text-[#9b2c2c]' : 'bg-[#eef5f1] text-[#0F4C3A]');
+          setTimeout(function () { f.classList.add('hidden'); }, 6000);
+        }
+
+        function field(labelText, input) {
+          var wrap = el('div');
+          var l = el('label', LABEL, labelText);
+          wrap.appendChild(l);
+          wrap.appendChild(input);
+          return wrap;
+        }
+        function input(type, name, value, placeholder) {
+          var i = el('input', INPUT);
+          i.type = type || 'text';
+          if (name) i.name = name;
+          if (value !== undefined && value !== null) i.value = value;
+          if (placeholder) i.placeholder = placeholder;
+          return i;
+        }
+        function select(name, options, value) {
+          var s = el('select', INPUT);
+          s.name = name;
+          options.forEach(function (o) {
+            var opt = el('option', null, o[1]);
+            opt.value = o[0];
+            if (o[0] === value) opt.selected = true;
+            s.appendChild(opt);
+          });
+          return s;
+        }
+        function textarea(name, value, rows) {
+          var t = el('textarea', INPUT);
+          t.name = name;
+          t.rows = rows || 4;
+          if (value) t.value = value;
+          return t;
+        }
+
+        // ---------- Tabs ----------
+        var loaders = {};
+        function showTab(name) {
+          $$('[data-tab]').forEach(function (b) {
+            var active = b.dataset.tab === name;
+            b.className = 'min-h-11 rounded-lg px-4 py-2 text-sm font-semibold ' + (active ? 'bg-[#0F4C3A] text-white' : 'bg-white text-[#0F4C3A] border-2 border-[#e9e1d2]');
+            b.setAttribute('aria-current', active ? 'page' : 'false');
+          });
+          $$('[data-panel]').forEach(function (p) { p.classList.toggle('hidden', p.dataset.panel !== name); });
+          var panel = $('[data-panel="' + name + '"]');
+          panel.replaceChildren(el('p', 'text-sm text-[#5c665f]', 'Loading…'));
+          loaders[name](panel).catch(function (e) {
+            panel.replaceChildren(el('p', 'text-sm font-semibold text-[#9b2c2c]', e.message));
+          });
+        }
+        $$('[data-tab]').forEach(function (b) {
+          b.addEventListener('click', function () { showTab(b.dataset.tab); });
+        });
+
+        // ---------- Live Alert ----------
+        loaders.alert = function (panel) {
+          return api('/admin/api/alert').then(function (data) {
+            panel.replaceChildren();
+            var a = data.alert;
+            var status = el('div', CARD + ' mb-4');
+            status.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Current banner'));
+            status.appendChild(el('p', 'mt-2 text-sm', a && a.active ? '[' + a.severity + '] ' + a.message + (a.expires_at ? ' (until ' + a.expires_at + ')' : '') : 'No active banner.'));
+            if (a && a.active) {
+              var clear = el('button', BTN2 + ' mt-3', 'Clear alert now');
+              clear.addEventListener('click', function () {
+                api('/admin/api/alert', { json: { action: 'clear' } }).then(function () { flash('Alert cleared.'); showTab('alert'); }).catch(function (e) { flash(e.message, false); });
+              });
+              status.appendChild(clear);
+            }
+            panel.appendChild(status);
+
+            var form = el('form', CARD + ' grid gap-3');
+            form.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Set a new banner'));
+            var sev = select('severity', [['info', 'Info (green)'], ['reminder', 'Reminder (gold)'], ['urgent', 'Urgent closure (red)']], 'info');
+            form.appendChild(field('Severity', sev));
+            var msg = textarea('message', '', 3);
+            msg.required = true;
+            msg.placeholder = 'e.g. School closed tomorrow (Friday) due to snow. Updates to follow.';
+            form.appendChild(field('Message', msg));
+            var exp = input('datetime-local', 'expiresAt');
+            form.appendChild(field('Expires (optional)', exp));
+            var submit = el('button', BTN, 'Publish banner');
+            submit.type = 'submit';
+            form.appendChild(submit);
+            form.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var payload = { action: 'set', severity: sev.value, message: msg.value.trim() };
+              if (exp.value) payload.expiresAt = new Date(exp.value).toISOString();
+              api('/admin/api/alert', { json: payload }).then(function () { flash('Banner is live.'); showTab('alert'); }).catch(function (err) { flash(err.message, false); });
+            });
+            panel.appendChild(form);
+          });
+        };
+
+        // ---------- News & Photos ----------
+        loaders.news = function (panel) {
+          return api('/admin/api/news').then(function (data) {
+            panel.replaceChildren();
+            var form = el('form', CARD + ' grid gap-3 mb-4');
+            form.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'New post'));
+            var title = input('text', 'title', '', 'Headline'); title.required = true;
+            form.appendChild(field('Title', title));
+            var body = textarea('body', '', 5); body.required = true;
+            form.appendChild(field('Body', body));
+            var cat = select('category', [['news', 'News'], ['event', 'Event'], ['announcement', 'Announcement']], 'news');
+            form.appendChild(field('Category', cat));
+            var photo = input('file', 'image'); photo.accept = 'image/jpeg,image/png,image/webp,image/gif';
+            form.appendChild(field('Photo (optional — metadata is stripped automatically)', photo));
+            var alt = input('text', 'imageAlt', '', 'Photo description (alt text)');
+            form.appendChild(field('Photo description', alt));
+            var consentWrap = el('label', 'flex items-start gap-2 text-sm');
+            var consent = el('input'); consent.type = 'checkbox'; consent.name = 'consentConfirmed'; consent.className = 'mt-1 h-5 w-5';
+            consentWrap.appendChild(consent);
+            consentWrap.appendChild(el('span', null, 'I confirm parental photo consent is on file for any children shown.'));
+            form.appendChild(consentWrap);
+            var pubWrap = el('label', 'flex items-start gap-2 text-sm');
+            var pub = el('input'); pub.type = 'checkbox'; pub.name = 'publish'; pub.checked = true; pub.className = 'mt-1 h-5 w-5';
+            pubWrap.appendChild(pub);
+            pubWrap.appendChild(el('span', null, 'Publish immediately (otherwise saved as draft)'));
+            form.appendChild(pubWrap);
+            var submit = el('button', BTN, 'Save post'); submit.type = 'submit';
+            form.appendChild(submit);
+            form.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData();
+              fd.set('title', title.value.trim());
+              fd.set('body', body.value.trim());
+              fd.set('category', cat.value);
+              fd.set('imageAlt', alt.value.trim());
+              fd.set('publish', pub.checked ? '1' : '0');
+              fd.set('consentConfirmed', consent.checked ? '1' : '0');
+              if (photo.files && photo.files[0]) fd.set('image', photo.files[0]);
+              api('/admin/api/news', { method: 'POST', body: fd }).then(function () { flash('Post saved.'); showTab('news'); }).catch(function (err) { flash(err.message, false); });
+            });
+            panel.appendChild(form);
+
+            var list = el('div', 'grid gap-3');
+            list.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Recent posts'));
+            (data.items || []).forEach(function (item) {
+              var card = el('div', CARD);
+              card.appendChild(el('p', 'font-semibold', item.title));
+              card.appendChild(el('p', 'text-xs text-[#5c665f]', (item.published ? 'Published ' + (item.published_at || '') : 'Draft') + ' · ' + item.category + (item.image_key ? ' · 📷' : '')));
+              var actions = el('div', 'mt-3 flex flex-wrap gap-2');
+              [['publish', 'Publish'], ['unpublish', 'Unpublish'], ['delete', 'Delete']].forEach(function (pair) {
+                var b = el('button', BTN2, pair[1]);
+                b.addEventListener('click', function () {
+                  if (pair[0] === 'delete' && !confirm('Delete "' + item.title + '" permanently?')) return;
+                  api('/admin/api/news', { json: { id: item.id, action: pair[0] } }).then(function () { flash('Done.'); showTab('news'); }).catch(function (err) { flash(err.message, false); });
+                });
+                actions.appendChild(b);
+              });
+              card.appendChild(actions);
+              list.appendChild(card);
+            });
+            panel.appendChild(list);
+          });
+        };
+
+        // ---------- Policies ----------
+        loaders.policies = function (panel) {
+          return api('/admin/api/policies').then(function (data) {
+            panel.replaceChildren();
+            var form = el('form', CARD + ' grid gap-3 mb-4');
+            form.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Upload / update a policy PDF'));
+            var name = input('text', 'name', '', 'e.g. Anti-Bullying Policy'); name.required = true;
+            form.appendChild(field('Policy name', name));
+            var slug = input('text', 'slug', '', 'auto from name if empty');
+            form.appendChild(field('Slug (URL name)', slug));
+            var cat = input('text', 'category', '', 'e.g. Behaviour & Anti-Bullying');
+            form.appendChild(field('Category', cat));
+            var reviewed = input('date', 'lastReviewed');
+            form.appendChild(field('Last reviewed', reviewed));
+            var pdf = input('file', 'pdf'); pdf.accept = 'application/pdf';
+            form.appendChild(field('Verified PDF', pdf));
+            var vWrap = el('label', 'flex items-start gap-2 text-sm');
+            var v = el('input'); v.type = 'checkbox'; v.name = 'verified'; v.className = 'mt-1 h-5 w-5';
+            vWrap.appendChild(v);
+            vWrap.appendChild(el('span', null, 'I confirm: personal data scrubbed, current postholders verified, Board-approved version.'));
+            form.appendChild(vWrap);
+            var submit = el('button', BTN, 'Save policy'); submit.type = 'submit';
+            form.appendChild(submit);
+            form.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData();
+              fd.set('name', name.value.trim());
+              fd.set('slug', slug.value.trim());
+              fd.set('category', cat.value.trim());
+              fd.set('lastReviewed', reviewed.value);
+              fd.set('verified', v.checked ? '1' : '0');
+              if (pdf.files && pdf.files[0]) fd.set('pdf', pdf.files[0]);
+              api('/admin/api/policies', { method: 'POST', body: fd }).then(function () { flash('Policy saved.'); showTab('policies'); }).catch(function (err) { flash(err.message, false); });
+            });
+            panel.appendChild(form);
+
+            var list = el('div', 'grid gap-2');
+            list.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Policy registry'));
+            (data.policies || []).forEach(function (p) {
+              var row = el('div', CARD + ' flex flex-wrap items-center justify-between gap-2');
+              row.appendChild(el('span', 'font-semibold', p.title));
+              row.appendChild(el('span', 'text-xs ' + (p.status === 'published' ? 'text-[#0F4C3A]' : 'text-[#8a6116]'), p.status + (p.last_reviewed ? ' · reviewed ' + p.last_reviewed : '') + (p.pdf_key ? ' · PDF ✓' : ' · no PDF')));
+              list.appendChild(row);
+            });
+            panel.appendChild(list);
+          });
+        };
+
+        // ---------- Admissions ----------
+        loaders.admissions = function (panel) {
+          return api('/admin/api/config').then(function (data) {
+            var c = data.config || {};
+            panel.replaceChildren();
+            var form = el('form', CARD + ' grid gap-3');
+            form.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Admissions toggle'));
+            var status = select('admissions_status', [['open', 'Open'], ['waitlist', 'Waitlist'], ['closed', 'Closed']], c.admissions_status || 'closed');
+            form.appendChild(field('Status (shows on homepage + admissions page)', status));
+            var year = input('text', 'admissions_year', c.admissions_year || '', '2026/2027');
+            form.appendChild(field('Admissions academic year', year));
+            var ay = input('text', 'academic_year', c.academic_year || '', '2026/2027');
+            form.appendChild(field('Site-wide academic year', ay));
+            var open = input('date', 'intake_open_date', c.intake_open_date || '');
+            form.appendChild(field('Intake opens (optional)', open));
+            var close = input('date', 'intake_close_date', c.intake_close_date || '');
+            form.appendChild(field('Intake closes (optional)', close));
+            var hours = input('text', 'office_hours', c.office_hours || '', 'Mon–Fri 08:30–14:30');
+            form.appendChild(field('Office hours (shown with phone number)', hours));
+            var submit = el('button', BTN, 'Save'); submit.type = 'submit';
+            form.appendChild(submit);
+            form.addEventListener('submit', function (e) {
+              e.preventDefault();
+              api('/admin/api/config', { json: {
+                admissions_status: status.value, admissions_year: year.value.trim(),
+                academic_year: ay.value.trim(), intake_open_date: open.value,
+                intake_close_date: close.value, office_hours: hours.value.trim()
+              } }).then(function () { flash('Admissions settings saved — live immediately.'); }).catch(function (err) { flash(err.message, false); });
+            });
+            panel.appendChild(form);
+          });
+        };
+
+        // ---------- Admins & Audit ----------
+        loaders.admins = function (panel) {
+          return Promise.all([api('/admin/api/admins'), api('/admin/api/audit')]).then(function (res) {
+            var admins = res[0], audit = res[1];
+            panel.replaceChildren();
+            var card = el('div', CARD + ' mb-4');
+            card.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Authorized WhatsApp admins'));
+            var ul = el('ul', 'mt-2 grid gap-1 text-sm');
+            (admins.envAdmins || []).forEach(function (p) { ul.appendChild(el('li', null, p + ' (baseline config)')); });
+            (admins.dbAdmins || []).forEach(function (a) {
+              var li = el('li', 'flex items-center justify-between gap-2');
+              li.appendChild(el('span', null, a.phone + (a.label ? ' — ' + a.label : '')));
+              var rm = el('button', 'text-xs font-semibold text-[#9b2c2c] underline', 'Remove');
+              rm.addEventListener('click', function () {
+                api('/admin/api/admins', { json: { action: 'remove', phone: a.phone } }).then(function () { flash('Removed.'); showTab('admins'); }).catch(function (e) { flash(e.message, false); });
+              });
+              li.appendChild(rm);
+              ul.appendChild(li);
+            });
+            card.appendChild(ul);
+            var form = el('form', 'mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]');
+            var phone = input('tel', 'phone', '', '+353861234567'); phone.required = true;
+            var label = input('text', 'label', '', 'Role (e.g. Principal)');
+            var add = el('button', BTN, 'Add'); add.type = 'submit';
+            form.append(phone, label, add);
+            form.addEventListener('submit', function (e) {
+              e.preventDefault();
+              api('/admin/api/admins', { json: { action: 'add', phone: phone.value.trim(), label: label.value.trim() } })
+                .then(function () { flash('Admin added.'); showTab('admins'); }).catch(function (err) { flash(err.message, false); });
+            });
+            card.appendChild(form);
+            panel.appendChild(card);
+
+            var log = el('div', CARD);
+            log.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A]', 'Audit log (latest 100)'));
+            var table = el('div', 'mt-2 grid gap-1 text-xs');
+            (audit.entries || []).forEach(function (entry) {
+              var row = el('p', 'border-b border-[#f4efe6] py-1');
+              row.textContent = entry.created_at + ' · ' + entry.channel + ' · ' + entry.actor + ' · ' + entry.action;
+              table.appendChild(row);
+            });
+            log.appendChild(table);
+            panel.appendChild(log);
+          });
+        };
+
+        // ---------- Submissions ----------
+        loaders.submissions = function (panel) {
+          return api('/admin/api/submissions').then(function (data) {
+            panel.replaceChildren();
+            panel.appendChild(el('h2', 'text-lg font-bold text-[#0F4C3A] mb-3', 'Enquiries & applications'));
+            panel.appendChild(el('p', 'text-xs text-[#5c665f] mb-3', 'Contains personal data — handle per the school\'s GDPR obligations. Never forward externally.'));
+            var list = el('div', 'grid gap-2');
+            (data.submissions || []).forEach(function (s) {
+              var b = el('button', CARD + ' text-left');
+              b.appendChild(el('span', 'font-semibold', s.reference));
+              b.appendChild(el('span', 'block text-xs text-[#5c665f]', s.kind + ' · ' + s.created_at));
+              b.addEventListener('click', function () {
+                api('/admin/api/submissions?reference=' + encodeURIComponent(s.reference)).then(function (d) {
+                  var pre = el('pre', 'mt-2 overflow-x-auto rounded-lg bg-[#f4efe6] p-3 text-xs whitespace-pre-wrap');
+                  pre.textContent = JSON.stringify(d.submission.payload, null, 2);
+                  b.appendChild(pre);
+                }).catch(function (e) { flash(e.message, false); });
+              });
+              list.appendChild(b);
+            });
+            if (!(data.submissions || []).length) list.appendChild(el('p', 'text-sm text-[#5c665f]', 'No submissions yet.'));
+            panel.appendChild(list);
+          });
+        };
+
+        // ---------- Auth flow ----------
+        function enterDashboard(email) {
+          $('[data-login]').classList.add('hidden');
+          $('[data-dashboard]').classList.remove('hidden');
+          $('[data-logout]').classList.remove('hidden');
+          $('[data-who]').textContent = 'Signed in: ' + email;
+          showTab('alert');
+        }
+        $('[data-login-form]').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var email = $('#login-email').value.trim();
+          api('/admin/api/login', { json: { email: email } }).then(function (d) {
+            var m = $('[data-login-msg]');
+            m.textContent = d.message || 'Check your email for the sign-in link.';
+            m.classList.remove('hidden');
+          }).catch(function (err) { flash(err.message, false); });
+        });
+        $('[data-logout]').addEventListener('click', function () {
+          api('/admin/api/logout', { method: 'POST' }).then(function () { location.reload(); });
+        });
+        api('/admin/api/me').then(function (me) {
+          enterDashboard(me.email);
+        }).catch(function () {
+          $('[data-who]').textContent = 'Not signed in';
+          $('[data-login]').classList.remove('hidden');
+        });
+      })();
+    </script>
+  </body>
+</html>
