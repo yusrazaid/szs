@@ -3,9 +3,9 @@
 Modern website + self-managed "WhatsApp-first" content backend for
 **Shaheeda Zainab Muslim Independent Primary School**, Blanchardstown, Dublin 15, Ireland.
 
-- **Live site (target):** https://szainabschool.com
-- **Legacy site (migration source):** https://szainabschool.weebly.com/
-- **Hosting:** Cloudflare Pages (static Astro frontend) + Pages Functions / Workers (D1 + R2)
+- **Live site (target):** https://szainabschool.com — interim free hosting: **https://zaidabbasi.github.io** (GitHub Pages; DNS cutover steps in `DEPLOYMENT.md`)
+- **Legacy site (migration source, left untouched):** https://szainabschool.weebly.com/
+- **Hosting:** GitHub Pages (static, live now) → Cloudflare Pages + Functions / D1 / R2 for the WhatsApp backend (free plan; see `DEPLOYMENT.md`)
 - **Admin channels:** WhatsApp bot (Meta Cloud API) → `/admin` mobile portal → passive Google Calendar sync
 
 ## Repository status

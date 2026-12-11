@@ -16,7 +16,7 @@
 
 ### ❄️ Snow day / urgent closure
 ```
-ALERT: School closed tomorrow (Friday 12 December) due to snow. Updates on the website. until Friday 5pm
+ALERT: School closed tomorrow due to snow. Updates on the website. until tomorrow 5pm
 ```
 → Bot shows a preview → reply **PUBLISH** → red banner appears on every page.
 The "until Friday 5pm" part is optional — the banner then disappears by itself.
@@ -39,8 +39,10 @@ NEWS: Thank you to everyone who joined our book fair on Monday. We raised €340
 ```
 POLICY: Anti-Bullying Policy
 ```
-→ Then send the PDF file with the caption `POLICY: Anti-Bullying Policy` → reply **PUBLISH**.
-The website's policy page updates with the new PDF and today's date.
+→ Then send the PDF file with the caption `POLICY: Anti-Bullying Policy`.
+→ Reply **VERIFY POLICY** to confirm the PDF has personal data scrubbed and is the Board-approved version.
+→ Reply **PUBLISH**. The website's policy page updates with the new PDF and today's date.
+(Without VERIFY POLICY, the policy stays safely unpublished.)
 
 ### 🎓 Open / close admissions
 ```

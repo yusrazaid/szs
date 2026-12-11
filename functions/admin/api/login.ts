@@ -5,7 +5,7 @@ import { json, readJson } from '../../_lib/http';
 import { makeMagicLink } from '../../_lib/auth';
 import { sendEmail } from '../../_lib/email';
 import { rateLimit } from '../../_lib/ratelimit';
-import { audit } from '../../_lib/db';
+import { audit, randomId } from '../../_lib/db';
 
 export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   const body = await readJson<{ email?: string }>(request);
@@ -15,7 +15,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   if (!email || !isAllowedEmail(env, email)) return generic;
   if (!(await rateLimit(env, `login:${email}`, 5, 900))) return generic;
 
-  const link = await makeMagicLink(env, email);
+  const link = await makeMagicLink(env, email, randomId());
   const sent = await sendEmail(
     env,
     email,

@@ -9,6 +9,7 @@ import { formatDateRange, eventTypeLabels, eventTypeClasses, type SchoolEvent } 
 
 const events = seed.events as SchoolEvent[];
 const terms = [1, 2, 3];
+const other = events.filter((ev) => !ev.term);
 ---
 
 <div data-calendar-table>
@@ -64,6 +65,43 @@ const terms = [1, 2, 3];
       </section>
     ))
   }
+  <section class="card mb-6 overflow-hidden" data-other-section hidden={other.length === 0} aria-labelledby="term-other-h">
+    <h3 id="term-other-h" class="border-b border-cream-200 bg-emerald-900 px-5 py-3 font-display text-lg font-semibold text-white">
+      Other events (school calendar sync)
+    </h3>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[36rem] text-left">
+        <caption class="sr-only">Additional events synced from the school's Google Calendar</caption>
+        <thead>
+          <tr class="border-b border-cream-200 bg-cream-100 text-xs font-bold uppercase tracking-wide text-emerald-950">
+            <th scope="col" class="p-3">Date</th>
+            <th scope="col" class="p-3">Event</th>
+            <th scope="col" class="p-3">Type</th>
+            <th scope="col" class="p-3 no-print"><span class="sr-only">Add to calendar</span></th>
+          </tr>
+        </thead>
+        <tbody data-term-body="other">
+          {other.map((ev) => (
+            <tr class="border-b border-cream-200 align-top last:border-0" data-event-id={ev.id}>
+              <td class="p-3 text-sm font-semibold whitespace-nowrap text-emerald-900">
+                {formatDateRange(ev.start, ev.end)}
+                {ev.time && <span class="block font-normal text-ink-500">{ev.time}</span>}
+              </td>
+              <td class="p-3 text-sm text-ink-900">{ev.title}</td>
+              <td class="p-3">
+                <span class={`inline-block rounded-lg px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${eventTypeClasses[ev.type] || 'bg-cream-200 text-ink-900'}`}>
+                  {eventTypeLabels[ev.type] || ev.type}
+                </span>
+              </td>
+              <td class="p-3 no-print">
+                <a class="link-gold text-xs font-semibold whitespace-nowrap" href={`/api/calendar.ics?event=${ev.id}`}>Add to calendar</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
   <p class="text-sm text-ink-500">
     Dates marked “to be confirmed” follow the lunar (Hijri) calendar and are signed off by the
     school before publication. Term boundaries are confirmed by the school office.
@@ -84,13 +122,8 @@ const terms = [1, 2, 3];
         data.events.forEach((e: any) => byId.set(e.id, { ...byId.get(e.id), ...e }));
         const all = [...byId.values()].sort((a, b) => a.start.localeCompare(b.start));
 
-        [1, 2, 3].forEach((term) => {
-          const tbody = root.querySelector<HTMLElement>(`[data-term-body="${term}"]`);
-          if (!tbody) return;
-          const rows = all.filter((e) => Number(e.term) === term);
-          if (!rows.length) return;
-          tbody.replaceChildren();
-          rows.forEach((ev) => {
+        function buildRow(ev: any): HTMLTableRowElement {
+          {
             const tr = document.createElement('tr');
             tr.className = 'border-b border-cream-200 align-top last:border-0';
             tr.dataset.eventId = ev.id;
@@ -135,8 +168,26 @@ const terms = [1, 2, 3];
             tr.appendChild(tdTitle);
             tr.appendChild(tdType);
             tr.appendChild(tdIcs);
-            tbody.appendChild(tr);
-          });
+            return tr;
+          }
+        }
+
+        const groups = [
+          { key: '1', rows: all.filter((e: any) => Number(e.term) === 1) },
+          { key: '2', rows: all.filter((e: any) => Number(e.term) === 2) },
+          { key: '3', rows: all.filter((e: any) => Number(e.term) === 3) },
+          { key: 'other', rows: all.filter((e: any) => ![1, 2, 3].includes(Number(e.term))) },
+        ];
+        groups.forEach(({ key, rows }) => {
+          const tbody = root.querySelector<HTMLElement>(`[data-term-body="${key}"]`);
+          if (!tbody) return;
+          if (key === 'other') {
+            const sec = root.querySelector<HTMLElement>('[data-other-section]');
+            if (sec) sec.hidden = rows.length === 0;
+          }
+          if (!rows.length) return;
+          tbody.replaceChildren();
+          rows.forEach((ev: any) => tbody.appendChild(buildRow(ev)));
         });
       })
       .catch(() => { /* static seed remains */ });

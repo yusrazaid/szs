@@ -42,11 +42,23 @@ export async function latestPendingDraft(env: Env, sender: string): Promise<Draf
     .first<DraftRow>();
 }
 
-async function moveR2(env: Env, from: string, to: string): Promise<void> {
+export async function moveR2(env: Env, from: string, to: string): Promise<void> {
   const obj = await env.MEDIA.get(from);
   if (!obj) return;
   await env.MEDIA.put(to, obj.body, { httpMetadata: obj.httpMetadata });
   await env.MEDIA.delete(from);
+}
+
+/**
+ * Mark the newest non-undone publish as superseded. Called by CLEAR ALERT so a
+ * later UNDO cannot resurrect an alert the office explicitly removed.
+ */
+export async function supersedeLastPublish(env: Env): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE audit_log SET detail = json_set(detail, '$.undone', 1)
+     WHERE id = (SELECT id FROM audit_log WHERE action = 'publish' AND detail IS NOT NULL
+                 AND json_extract(detail, '$.undone') = 0 ORDER BY id DESC LIMIT 1)`
+  ).run();
 }
 
 export interface PublishResult {
@@ -82,8 +94,10 @@ export async function publishDraft(env: Env, draft: DraftRow, actor: string): Pr
       imageKey = `news/${randomId()}-${images[0].key.split('/').pop()}`;
       await moveR2(env, images[0].key, imageKey);
       imageAlt = images[0].alt || payload.title || 'School photo';
-      // Extra photos remain in drafts/ (not publicly servable); they are
-      // discarded with the draft lifecycle. One photo per post for now.
+      // One photo per post: delete the remaining draft objects (no orphans).
+      for (const extra of images.slice(1)) {
+        if (extra.key?.startsWith('drafts/')) await env.MEDIA.delete(extra.key);
+      }
     }
     const res = await env.DB.prepare(
       `INSERT INTO news_items (slug, title, body, category, image_key, image_alt, published, published_at, created_by)
@@ -96,6 +110,11 @@ export async function publishDraft(env: Env, draft: DraftRow, actor: string): Pr
     summary = `News post published: "${payload.title}".`;
     url = `${env.SITE_URL}/calendar-news/`;
   } else if (draft.kind === 'policy') {
+    if (!payload.verified) {
+      // Same safeguarding gate as the portal: personal data scrubbed +
+      // Board-approved must be explicitly confirmed before going live.
+      throw new Error('POLICY_NOT_VERIFIED');
+    }
     const slug = payload.slug || slugify(payload.name || 'policy');
     const prev = await env.DB.prepare('SELECT status, pdf_key, last_reviewed FROM policies WHERE slug = ?')
       .bind(slug)
@@ -161,6 +180,15 @@ export async function undoLast(env: Env, actor: string): Promise<string | null> 
       await env.DB.prepare('UPDATE alerts SET active = 1 WHERE id = ?').bind(prevId).run();
     }
   } else if (undo.type === 'news') {
+    // Pull the photo out of public serving (back to non-servable drafts/).
+    const item = await env.DB.prepare('SELECT image_key FROM news_items WHERE id = ?')
+      .bind(undo.id)
+      .first<{ image_key: string | null }>();
+    if (item?.image_key?.startsWith('news/')) {
+      const draftKey = `drafts/${item.image_key.split('/').pop()}`;
+      await moveR2(env, item.image_key, draftKey);
+      await env.DB.prepare('UPDATE news_items SET image_key = ? WHERE id = ?').bind(draftKey, undo.id).run();
+    }
     await env.DB.prepare('UPDATE news_items SET published = 0, undone = 1 WHERE id = ?').bind(undo.id).run();
   } else if (undo.type === 'admissions') {
     for (const [k, v] of Object.entries(undo.previous || {})) {
@@ -168,6 +196,13 @@ export async function undoLast(env: Env, actor: string): Promise<string | null> 
     }
   } else if (undo.type === 'policy') {
     const prev = undo.previous;
+    const current = await env.DB.prepare('SELECT pdf_key FROM policies WHERE slug = ?')
+      .bind(undo.slug)
+      .first<{ pdf_key: string | null }>();
+    // Delete the orphaned PDF from the undone publish (unless it's the restored one).
+    if (current?.pdf_key && current.pdf_key !== prev?.pdf_key && current.pdf_key.startsWith('policies/')) {
+      await env.MEDIA.delete(current.pdf_key);
+    }
     if (prev) {
       await env.DB.prepare(
         `UPDATE policies SET status = ?, pdf_key = ?, last_reviewed = ?, updated_at = datetime('now') WHERE slug = ?`
@@ -220,7 +255,13 @@ export function previewText(kind: string, payload: any, hasImages: boolean): str
     lines.push(`Headline: ${payload.title}`, `Category: ${payload.category}`, '', payload.body);
     if (hasImages) lines.push('', `📷 ${payload.images?.length || 0} photo(s) attached (metadata stripped).`);
   } else if (kind === 'policy') {
-    lines.push(`Policy: ${payload.name}`, payload.pdfKey ? 'PDF: attached ✓' : 'PDF: none attached yet');
+    lines.push(
+      `Policy: ${payload.name}`,
+      payload.pdfKey ? 'PDF: attached ✓' : 'PDF: none attached yet',
+      payload.verified
+        ? 'Verification: scrubbed + Board-approved ✓'
+        : 'Verification: NOT confirmed — reply VERIFY POLICY before PUBLISH'
+    );
   } else if (kind === 'admissions') {
     lines.push(`Admissions → ${payload.status.toUpperCase()}${payload.academicYear ? ` ${payload.academicYear}` : ''}`);
   }

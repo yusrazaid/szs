@@ -1,4 +1,9 @@
-/** Simple D1-backed fixed-window rate limiting (per hashed IP / sender). */
+/**
+ * D1-backed fixed-window rate limiting (per hashed IP / sender / message id).
+ * Single atomic upsert — SELECT-then-UPDATE races allowed concurrent bypass
+ * (review finding, 2026-12-12), including duplicate-PUBLISH double-processing.
+ * window_start is unixepoch seconds (INTEGER).
+ */
 import type { Env } from './env';
 
 export async function rateLimit(
@@ -7,21 +12,14 @@ export async function rateLimit(
   limit: number,
   windowSeconds: number
 ): Promise<boolean> {
-  const now = Date.now();
-  const row = await env.DB.prepare('SELECT count, window_start FROM rate_limits WHERE key = ?')
-    .bind(key)
-    .first<{ count: number; window_start: string }>();
-  const windowStart = row ? Date.parse(row.window_start + 'Z') : 0;
-  if (!row || now - windowStart > windowSeconds * 1000) {
-    await env.DB.prepare(
-      `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, datetime('now'))
-       ON CONFLICT(key) DO UPDATE SET count = 1, window_start = datetime('now')`
-    )
-      .bind(key)
-      .run();
-    return true;
-  }
-  if (row.count >= limit) return false;
-  await env.DB.prepare('UPDATE rate_limits SET count = count + 1 WHERE key = ?').bind(key).run();
-  return true;
+  const row = await env.DB.prepare(
+    `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, unixepoch())
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN unixepoch() - window_start > ? THEN 1 ELSE count + 1 END,
+       window_start = CASE WHEN unixepoch() - window_start > ? THEN unixepoch() ELSE window_start END
+     RETURNING count`
+  )
+    .bind(key, windowSeconds, windowSeconds)
+    .first<{ count: number }>();
+  return (row?.count ?? 1) <= limit;
 }

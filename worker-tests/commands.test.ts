@@ -105,6 +105,29 @@ describe('parseExpiry', () => {
     expect(body).toBe('Book fair next week');
     expect(expiresAt).toBeNull();
   });
+
+  it('"until 5pm tomorrow" anchors to TOMORROW (review regression)', () => {
+    const { body, expiresAt } = parseExpiry('School closed until 5pm tomorrow', NOW);
+    expect(body).toBe('School closed');
+    expect(expiresAt).toBe('2026-12-10T17:00:00.000Z');
+  });
+
+  it('"until 9am tomorrow"', () => {
+    const { expiresAt } = parseExpiry('Closure until 9am tomorrow', NOW);
+    expect(expiresAt).toBe('2026-12-10T09:00:00.000Z');
+  });
+
+  it('"until 5pm today" stays today (no auto-roll with explicit day)', () => {
+    const { expiresAt } = parseExpiry('Notice until 5pm today', NOW);
+    expect(expiresAt).toBe('2026-12-09T17:00:00.000Z');
+  });
+});
+
+describe('verify-policy command', () => {
+  it('parses VERIFY POLICY', () => {
+    expect(parseCommand('VERIFY POLICY').kind).toBe('verify-policy');
+    expect(parseCommand('verify policy').kind).toBe('verify-policy');
+  });
 });
 
 describe('localDublinToUtc', () => {

@@ -96,9 +96,32 @@ describe('generateIcs', () => {
       'Cal',
       stamp
     );
+    const enc = new TextEncoder();
     for (const line of ics.split('\r\n')) {
-      expect(line.length).toBeLessThanOrEqual(75);
+      expect(enc.encode(line).length).toBeLessThanOrEqual(75);
     }
     expect(parseIcs(ics)[0].title).toBe('A'.repeat(200));
+  });
+
+  it('folds by OCTETS for multi-byte text (review regression)', () => {
+    const title = 'Éid al-Fitr — celebration 🎉 '.repeat(8); // 2-4 byte code points
+    const ics = generateIcs([{ id: 'mb', title, start: '2027-03-11', end: '2027-03-11' }], 'Cal', stamp);
+    const enc = new TextEncoder();
+    for (const line of ics.split('\r\n')) {
+      expect(enc.encode(line).length).toBeLessThanOrEqual(75);
+    }
+    expect(parseIcs(ics)[0].title).toBe(title.trim()); // parser trims SUMMARY edges
+  });
+});
+
+describe('UID-less fallback ids', () => {
+  it('are content-stable across feed reordering (no duplicate rows on sync)', () => {
+    const evA = 'BEGIN:VEVENT\nDTSTART;VALUE=DATE:20270501\nDTEND;VALUE=DATE:20270502\nSUMMARY:Sports day\nEND:VEVENT';
+    const evB = 'BEGIN:VEVENT\nDTSTART;VALUE=DATE:20270601\nDTEND;VALUE=DATE:20270602\nSUMMARY:Art show\nEND:VEVENT';
+    const feed1 = `BEGIN:VCALENDAR\n${evA}\n${evB}\nEND:VCALENDAR`;
+    const feed2 = `BEGIN:VCALENDAR\n${evB}\n${evA}\nEND:VCALENDAR`;
+    const ids1 = parseIcs(feed1).map((e) => e.id).sort();
+    const ids2 = parseIcs(feed2).map((e) => e.id).sort();
+    expect(ids1).toEqual(ids2);
   });
 });

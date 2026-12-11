@@ -30,10 +30,20 @@ export interface Env {
   CALENDAR_CACHE_TTL_SECONDS?: string;
 }
 
+/**
+ * Digits-only normalisation. Meta webhooks send `from` WITHOUT the leading '+'
+ * (e.g. "353861234567") while admins configure E.164 WITH '+' — every
+ * comparison must normalise both sides or the allowlist silently rejects
+ * everyone (review blocker, 2026-12-12).
+ */
+export function normalizePhone(p: string): string {
+  return p.replace(/\D/g, '');
+}
+
 export function adminPhones(env: Env): string[] {
   return (env.ALLOWED_ADMINS || '')
     .split(',')
-    .map((p) => p.trim().replace(/[\s-]/g, ''))
+    .map(normalizePhone)
     .filter(Boolean);
 }
 
@@ -45,8 +55,8 @@ export function adminEmails(env: Env): string[] {
 }
 
 export function isAllowedPhone(env: Env, phone: string): boolean {
-  const normalized = phone.replace(/[\s-]/g, '');
-  return adminPhones(env).includes(normalized);
+  const normalized = normalizePhone(phone);
+  return normalized.length >= 8 && adminPhones(env).includes(normalized);
 }
 
 export function isAllowedEmail(env: Env, email: string): boolean {

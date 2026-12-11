@@ -28,6 +28,30 @@ npm run build     # static site → dist/
 
 ---
 
+## Hosting status (2026-12-12) — interim free hosting: GitHub Pages
+
+- **Legacy Weebly site: untouched**, live at `szainabschool.weebly.com`. Nothing in this project modifies it.
+- **New site: deployed free to GitHub Pages** — repo `zaidabbasi/zaidabbasi.github.io`, preview at `https://zaidabbasi.github.io`, built from this repo's `dist/`. Redeploy any time: `bash scripts/deploy-github-pages.sh`.
+- **szainabschool.com today:** Google Domains DNS; apex A records point at Squarespace, which 302-redirects to the Weebly site; **Google Workspace email (MX + SPF) is live on the domain — preserve it**.
+- The static host serves all 20 pages. The WhatsApp/admin **backend requires Cloudflare Pages Functions** (sections 1–8 below); until then, forms show an honest fallback directing families to the office email/phone.
+
+### DNS cutover to GitHub Pages (at Google Domains / Squarespace Domains)
+
+1. **Do NOT touch:** MX records (`aspmx.l.google.com` + alts), SPF TXT (`v=spf1 include:_spf.google.com ~all`), any DKIM (`google._domainkey`) or DMARC (`_dmarc`) records. Email must keep working.
+2. **Replace** the four apex A records (`198.185.159.144`, `198.185.159.145`, `198.49.23.144`, `198.49.23.145` — Squarespace) with GitHub Pages:
+   `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+3. **Add** `www` CNAME → `zaidabbasi.github.io`.
+4. GitHub repo → **Settings → Pages → Custom domain**: `szainabschool.com` → Save (writes the CNAME file), wait for the DNS check to pass, then tick **Enforce HTTPS**.
+5. Verify: `curl -I https://szainabschool.com` → 200 from GitHub; send/receive a test email to confirm Workspace is intact.
+
+> This replaces the current apex *redirect-to-Weebly*. The Weebly site itself remains live at `szainabschool.weebly.com`. Legacy `.html` paths are handled by `public/404.html` (client-side redirect map) on GitHub Pages, and by `_redirects` (301) once on Cloudflare.
+
+### Later: move to Cloudflare Pages for the full backend
+
+Follow sections 1–8 below when a Cloudflare account/API token is available (free plan suffices). The same `dist/` builds there; Functions add `/api/*`, WhatsApp, and `/admin`. At that point the DNS A/CNAME records switch from GitHub Pages to the Pages target (section 4), again preserving all email records.
+
+---
+
 ## 1. Connect Cloudflare Pages to GitHub
 
 1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**.

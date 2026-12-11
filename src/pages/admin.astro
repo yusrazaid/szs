@@ -17,7 +17,8 @@ import '../styles/global.css';
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="min-h-screen bg-[#FAF8F4] text-[#232A26]" style="font-family: system-ui, sans-serif;">
-    <div class="mx-auto max-w-3xl px-4 py-6">
+    <a href="#admin-main" class="skip-link">Skip to content</a>
+    <main id="admin-main" class="mx-auto max-w-3xl px-4 py-6">
       <header class="mb-6 flex items-center justify-between gap-3">
         <div>
           <h1 class="text-xl font-bold text-[#0F4C3A]">School Website Admin</h1>
@@ -57,7 +58,7 @@ import '../styles/global.css';
         <div data-panel="admins" class="hidden"></div>
         <div data-panel="submissions" class="hidden"></div>
       </section>
-    </div>
+    </main>
 
     <script is:inline>
       (function () {
@@ -99,9 +100,13 @@ import '../styles/global.css';
           setTimeout(function () { f.classList.add('hidden'); }, 6000);
         }
 
+        var fieldSeq = 0;
         function field(labelText, input) {
           var wrap = el('div');
+          var id = input.id || ('admin-f-' + (++fieldSeq));
+          input.id = id;
           var l = el('label', LABEL, labelText);
+          l.htmlFor = id;
           wrap.appendChild(l);
           wrap.appendChild(input);
           return wrap;
@@ -245,7 +250,12 @@ import '../styles/global.css';
                 var b = el('button', BTN2, pair[1]);
                 b.addEventListener('click', function () {
                   if (pair[0] === 'delete' && !confirm('Delete "' + item.title + '" permanently?')) return;
-                  api('/admin/api/news', { json: { id: item.id, action: pair[0] } }).then(function () { flash('Done.'); showTab('news'); }).catch(function (err) { flash(err.message, false); });
+                  var payload = { id: item.id, action: pair[0] };
+                  if (pair[0] === 'publish' && item.image_key) {
+                    if (!confirm('This post has a photo. Confirm parental photo consent is on file before publishing.')) return;
+                    payload.consentConfirmed = '1';
+                  }
+                  api('/admin/api/news', { json: payload }).then(function () { flash('Done.'); showTab('news'); }).catch(function (err) { flash(err.message, false); });
                 });
                 actions.appendChild(b);
               });
@@ -361,7 +371,9 @@ import '../styles/global.css';
             var phone = input('tel', 'phone', '', '+353861234567'); phone.required = true;
             var label = input('text', 'label', '', 'Role (e.g. Principal)');
             var add = el('button', BTN, 'Add'); add.type = 'submit';
-            form.append(phone, label, add);
+            form.appendChild(field('WhatsApp number (E.164)', phone));
+            form.appendChild(field('Role label', label));
+            form.appendChild(add);
             form.addEventListener('submit', function (e) {
               e.preventDefault();
               api('/admin/api/admins', { json: { action: 'add', phone: phone.value.trim(), label: label.value.trim() } })

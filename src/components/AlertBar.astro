@@ -71,16 +71,24 @@
         var id = String(a.id || a.message);
         try { if (sessionStorage.getItem('szs-alert-dismissed-' + id)) return; } catch (e) {}
         var sev = ['info', 'reminder', 'urgent'].indexOf(a.severity) >= 0 ? a.severity : 'info';
+        // Configure role/classes while hidden, REVEAL the live region first,
+        // then inject text one tick later — changes inside display:none are
+        // ignored by screen readers; content must arrive after the region renders.
         frame.classList.add('alert-' + sev);
-        if (sev === 'urgent') frame.setAttribute('role', 'alert');
-        label.textContent = sev === 'urgent' ? 'Urgent' : sev === 'reminder' ? 'Reminder' : 'Notice';
-        label.classList.remove('hidden');
-        msg.textContent = String(a.message).slice(0, 500);
-        if (a.expiresAt) {
-          var d = new Date(a.expiresAt);
-          if (!isNaN(d)) expiry.textContent = '(until ' + d.toLocaleString('en-IE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ')';
+        if (sev === 'urgent') {
+          frame.setAttribute('role', 'alert');
+          frame.setAttribute('aria-live', 'assertive');
         }
         bar.hidden = false;
+        setTimeout(function () {
+          label.textContent = sev === 'urgent' ? 'Urgent' : sev === 'reminder' ? 'Reminder' : 'Notice';
+          label.classList.remove('hidden');
+          msg.textContent = String(a.message).slice(0, 500);
+          if (a.expiresAt) {
+            var d = new Date(a.expiresAt);
+            if (!isNaN(d)) expiry.textContent = '(until ' + d.toLocaleString('en-IE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ')';
+          }
+        }, 0);
         dismiss.addEventListener('click', function () {
           bar.hidden = true;
           try { sessionStorage.setItem('szs-alert-dismissed-' + id, '1'); } catch (e) {}

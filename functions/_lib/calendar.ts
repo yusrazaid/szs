@@ -27,6 +27,7 @@ export async function syncGoogleCalendar(env: Env): Promise<{ synced: number; sk
   if (!res.ok) return { synced: 0, skipped: true };
   const text = await res.text();
   const events = parseIcs(text);
+  const syncStart = new Date().toISOString().replace('T', ' ').slice(0, 19);
 
   let synced = 0;
   for (const ev of events) {
@@ -41,6 +42,14 @@ export async function syncGoogleCalendar(env: Env): Promise<{ synced: number; sk
       .bind(id, ev.title.slice(0, 200), ev.start, ev.end, ev.time || null)
       .run();
     synced++;
+  }
+
+  // Prune events deleted from the source calendar (only after a successful,
+  // non-empty sync — a failed/empty parse must never mass-delete).
+  if (events.length > 0) {
+    await env.DB.prepare("DELETE FROM events WHERE source = 'google' AND updated_at < ?")
+      .bind(syncStart)
+      .run();
   }
 
   await cache.put(

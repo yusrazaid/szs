@@ -9,7 +9,7 @@ const env = {
 
 describe('token signing', () => {
   it('round-trips a valid token', async () => {
-    const t = await signToken(env, { email: 'principal@szainabschool.com' }, 3600);
+    const t = await signToken(env, { email: 'principal@szainabschool.com', purpose: 'session' }, 3600);
     const p = await verifyToken<{ email: string }>(env, t);
     expect(p?.email).toBe('principal@szainabschool.com');
   });
@@ -44,7 +44,7 @@ describe('requireAdmin', () => {
   });
 
   it('accepts a valid session cookie for an allowlisted email', async () => {
-    const t = await signToken(env, { email: 'principal@szainabschool.com' }, 3600);
+    const t = await signToken(env, { email: 'principal@szainabschool.com', purpose: 'session' }, 3600);
     const req = new Request('https://szainabschool.com/admin/api/alert', {
       headers: { Cookie: `szs_admin=${t}` },
     });
@@ -52,8 +52,20 @@ describe('requireAdmin', () => {
     expect(admin?.email).toBe('principal@szainabschool.com');
   });
 
+  it('rejects a magic-link token used as a session (purpose binding)', async () => {
+    const t = await signToken(env, { email: 'principal@szainabschool.com', purpose: 'magic' }, 3600);
+    const req = new Request('https://x/', { headers: { Cookie: `szs_admin=${t}` } });
+    expect(await requireAdmin(req, env)).toBeNull();
+  });
+
+  it('rejects a purpose-less token as a session', async () => {
+    const t = await signToken(env, { email: 'principal@szainabschool.com' }, 3600);
+    const req = new Request('https://x/', { headers: { Cookie: `szs_admin=${t}` } });
+    expect(await requireAdmin(req, env)).toBeNull();
+  });
+
   it('rejects a valid token for a non-allowlisted email', async () => {
-    const t = await signToken(env, { email: 'stranger@evil.com' }, 3600);
+    const t = await signToken(env, { email: 'stranger@evil.com', purpose: 'session' }, 3600);
     const req = new Request('https://x/', { headers: { Cookie: `szs_admin=${t}` } });
     expect(await requireAdmin(req, env)).toBeNull();
   });

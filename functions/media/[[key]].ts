@@ -17,7 +17,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env, params }) => {
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
   headers.set('etag', obj.httpEtag);
-  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  // User-removable content (delete/unpublish/UNDO removes objects) — short
+  // cache with revalidation so removals propagate; never immutable.
+  headers.set('Cache-Control', 'public, max-age=300, must-revalidate');
   headers.set('X-Content-Type-Options', 'nosniff');
   return new Response(obj.body, { headers });
 };

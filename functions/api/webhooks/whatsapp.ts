@@ -13,13 +13,13 @@
  * stripped before R2 upload + a mandatory parental-consent reminder.
  */
 import type { Env } from '../../_lib/env';
-import { isAllowedPhone } from '../../_lib/env';
+import { isAllowedPhone, normalizePhone } from '../../_lib/env';
 import { json, error } from '../../_lib/http';
 import { verifyWebhookSignature, extractMessages, sendText, downloadMedia, maskPhone } from '../../_lib/whatsapp';
 import { parseCommand, HELP_TEXT, CONFIRM_PROMPT, PHOTO_CONSENT_REMINDER } from '../../_lib/commands';
 import { formatDraft, classifyIntent } from '../../_lib/llm';
 import { stripImageMetadata } from '../../_lib/exif';
-import { createDraft, latestPendingDraft, publishDraft, undoLast, statusText, previewText } from '../../_lib/publish';
+import { createDraft, latestPendingDraft, publishDraft, undoLast, statusText, previewText, supersedeLastPublish } from '../../_lib/publish';
 import { audit, slugify, randomId } from '../../_lib/db';
 import { rateLimit } from '../../_lib/ratelimit';
 
@@ -65,7 +65,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
 
 async function isAuthorized(env: Env, phone: string): Promise<boolean> {
   if (isAllowedPhone(env, phone)) return true;
-  const row = await env.DB.prepare('SELECT phone FROM admins WHERE phone = ?').bind(phone).first();
+  // D1 admins table stores digits-only (normalised on insert) — Meta's `from`
+  // arrives without '+', so query with the same normalisation.
+  const row = await env.DB.prepare('SELECT phone FROM admins WHERE phone = ?')
+    .bind(normalizePhone(phone))
+    .first();
   return !!row;
 }
 
@@ -99,6 +103,7 @@ async function handleMessage(env: Env, msg: { from: string; type: string; text?:
     case 'clear-alert': {
       const active = await env.DB.prepare('SELECT id FROM alerts WHERE active = 1').all<{ id: string }>();
       await env.DB.prepare('UPDATE alerts SET active = 0 WHERE active = 1').run();
+      await supersedeLastPublish(env); // UNDO must not resurrect an explicitly cleared alert
       await audit(env, actor, 'whatsapp', 'clear-alert', { cleared: (active.results || []).map((r) => r.id) });
       await sendText(env, msg.from, '✅ Alert banner cleared — the homepage is back to normal.');
       return;
@@ -121,8 +126,26 @@ async function handleMessage(env: Env, msg: { from: string; type: string; text?:
         await sendText(env, msg.from, 'This policy draft has no PDF attached yet. Send the PDF with caption POLICY: <name>, then PUBLISH.');
         return;
       }
+      if (draft.kind === 'policy' && !payload.verified) {
+        await sendText(env, msg.from, '🛡️ Before this policy can go live, confirm the PDF has personal data scrubbed and is the Board-approved version.\nReply VERIFY POLICY, then PUBLISH.');
+        return;
+      }
       const { summary, url } = await publishDraft(env, draft, actor);
       await sendText(env, msg.from, `✅ ${summary}\nLive: ${url}`);
+      return;
+    }
+
+    case 'verify-policy': {
+      const draft = await latestPendingDraft(env, actor);
+      if (!draft || draft.kind !== 'policy') {
+        await sendText(env, msg.from, 'No pending policy draft to verify. Start with POLICY: <name> and attach the PDF.');
+        return;
+      }
+      const payload = JSON.parse(draft.payload);
+      payload.verified = true;
+      await env.DB.prepare('UPDATE drafts SET payload = ? WHERE id = ?').bind(JSON.stringify(payload), draft.id).run();
+      await audit(env, actor, 'whatsapp', 'draft.policy.verified', { draftId: draft.id, name: payload.name });
+      await sendText(env, msg.from, previewText('policy', payload, false) + '\n\nVerification recorded: scrubbed + Board-approved.\n' + CONFIRM_PROMPT);
       return;
     }
 
@@ -283,6 +306,10 @@ async function handleMedia(env: Env, msg: { from: string; mediaId?: string; medi
     return;
   }
   const stripped = stripImageMetadata(bytes, contentType);
+  if (!stripped) {
+    await sendText(env, msg.from, 'That photo could not be verified as metadata-free, so it was rejected for privacy. Please send a different version (e.g. re-save or screenshot it).');
+    return;
+  }
   const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
   const key = `drafts/${randomId()}.${ext}`;
   await env.MEDIA.put(key, stripped, { httpMetadata: { contentType } });

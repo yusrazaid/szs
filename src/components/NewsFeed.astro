@@ -63,13 +63,20 @@ const { limit = 6, filters = false } = Astro.props;
       shown.slice(0, limit).forEach((item) => {
         const card = el('article', 'card overflow-hidden flex flex-col');
         if (item.imageUrl) {
+          // Keyboard-accessible trigger: a real button wrapping the image.
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'block w-full cursor-zoom-in';
+          const altText = String(item.imageAlt || item.title || 'School news photo');
+          trigger.setAttribute('aria-label', `Enlarge photo: ${altText}`);
           const img = document.createElement('img');
           img.src = String(item.imageUrl);
-          img.alt = String(item.imageAlt || item.title || 'School news photo');
+          img.alt = altText;
           img.loading = 'lazy';
-          img.className = 'h-48 w-full object-cover cursor-zoom-in';
-          img.addEventListener('click', () => openLightbox(img.src, img.alt));
-          card.appendChild(img);
+          img.className = 'h-48 w-full object-cover';
+          trigger.appendChild(img);
+          trigger.addEventListener('click', () => openLightbox(img.src, img.alt, trigger));
+          card.appendChild(trigger);
         }
         const body = el('div', 'p-5 flex flex-col gap-2 flex-1');
         const meta = el('div', 'flex items-center gap-2 text-xs');
@@ -98,9 +105,10 @@ const { limit = 6, filters = false } = Astro.props;
       });
     }
 
-    function openLightbox(src: string, alt: string) {
+    function openLightbox(src: string, alt: string, trigger?: HTMLElement) {
       const dialog = document.createElement('dialog');
       dialog.className = 'rounded-xl p-2 backdrop:bg-emerald-950/80 max-w-3xl';
+      dialog.setAttribute('aria-label', alt || 'Photo');
       const img = document.createElement('img');
       img.src = src;
       img.alt = alt;
@@ -112,9 +120,13 @@ const { limit = 6, filters = false } = Astro.props;
       close.addEventListener('click', () => dialog.close());
       dialog.appendChild(img);
       dialog.appendChild(close);
-      dialog.addEventListener('close', () => dialog.remove());
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        trigger?.focus(); // return focus to the trigger (WCAG 2.4.3)
+      });
       document.body.appendChild(dialog);
       dialog.showModal();
+      close.focus();
     }
 
     feed.querySelectorAll<HTMLButtonElement>('[data-news-filters] button').forEach((btn) => {

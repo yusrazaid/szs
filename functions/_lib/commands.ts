@@ -6,7 +6,7 @@
 
 export type CommandKind =
   | 'alert' | 'clear-alert' | 'news' | 'policy' | 'admissions'
-  | 'status' | 'undo' | 'publish' | 'edit' | 'cancel' | 'unknown';
+  | 'status' | 'undo' | 'publish' | 'edit' | 'cancel' | 'verify-policy' | 'unknown';
 
 export interface ParsedCommand {
   kind: CommandKind;
@@ -50,7 +50,7 @@ export function parseExpiry(
     /\buntil\s+(\d{4}-\d{2}-\d{2})(?:\s+(?:at\s+)?(\d{1,2}(?::\d{2})?\s*(?:am|pm)?))?/i,
     /\buntil\s+(tomorrow|today)(?:\s+(?:at\s+)?(\d{1,2}(?::\d{2})?\s*(?:am|pm)?))?/i,
     /\buntil\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)\b(?:\s+(?:at\s+)?(\d{1,2}(?::\d{2})?\s*(?:am|pm)?))?/i,
-    /\buntil\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)(?:\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat))?\b/i,
+    /\buntil\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)(?:\s+(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat))?\b/i,
     /\bfor\s+(\d+)\s*(hours?|hrs?|days?)\b/i,
   ];
   for (const pat of patterns) {
@@ -82,13 +82,17 @@ export function parseExpiry(
       const clock = m[2] ? parseClock(m[2]) : { h: 17, m: 0 };
       if (clock) exp = localDublinToUtc(d.toISOString().slice(0, 10), clock.h, clock.m, now);
     } else if (/^\d/.test(m[1]) && parseClock(m[1])) {
-      // "until 5pm [Friday]" — time today, or next named weekday
+      // "until 5pm [today|tomorrow|Friday]" — time on the named day, else today
       const clock = parseClock(m[1])!;
       const d = new Date(now);
-      if (m[2] && WEEKDAYS[m[2].toLowerCase()] !== undefined) {
-        const target = WEEKDAYS[m[2].toLowerCase()];
-        const delta = (target - d.getUTCDay() + 7) % 7 || 7;
-        d.setUTCDate(d.getUTCDate() + delta);
+      if (m[2]) {
+        if (/^tomorrow$/i.test(m[2])) {
+          d.setUTCDate(d.getUTCDate() + 1);
+        } else if (!/^today$/i.test(m[2]) && WEEKDAYS[m[2].toLowerCase()] !== undefined) {
+          const target = WEEKDAYS[m[2].toLowerCase()];
+          const delta = (target - d.getUTCDay() + 7) % 7 || 7;
+          d.setUTCDate(d.getUTCDate() + delta);
+        }
       }
       exp = localDublinToUtc(d.toISOString().slice(0, 10), clock.h, clock.m, now);
       if (exp.getTime() <= now.getTime() && !m[2]) exp.setUTCDate(exp.getUTCDate() + 1);
@@ -125,6 +129,7 @@ export function parseCommand(raw: string, now = new Date()): ParsedCommand {
   const lower = text.toLowerCase();
 
   if (/^clear\s+alert\s*$/.test(lower)) return { kind: 'clear-alert' };
+  if (/^verify\s+policy\s*$/.test(lower)) return { kind: 'verify-policy' };
   if (/^status\s*$/.test(lower)) return { kind: 'status' };
   if (/^undo\s*$/.test(lower)) return { kind: 'undo' };
   if (/^publish\s*$/.test(lower)) return { kind: 'publish' };
@@ -163,6 +168,7 @@ export const HELP_TEXT = `Salaam! I can update the school website. Commands:
 • CLEAR ALERT — remove the notice
 • NEWS: <text> (+ photos) — draft a news post
 • POLICY: <name> (+ PDF) — update a policy
+• VERIFY POLICY — confirm the PDF is scrubbed + Board-approved
 • ADMISSIONS: OPEN 2026/2027 | WAITLIST | CLOSED
 • STATUS — current alert, admissions, last posts
 • UNDO — revert the last published item

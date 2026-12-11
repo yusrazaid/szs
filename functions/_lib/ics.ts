@@ -65,6 +65,13 @@ function minusOneDay(iso: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** djb2 content hash for UID-less events (stable identity). */
+function hashId(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
 function unescapeText(v: string): string {
   return v.replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
 }
@@ -85,7 +92,9 @@ export function parseIcs(text: string): IcsEvent[] {
             : current.start
           : current.start;
         events.push({
-          id: current.id || `gcal-${current.start}-${events.length}`,
+          // Content-hash fallback (stable across feed reordering — a
+          // position-based id would rename rows and duplicate events).
+          id: current.id || `gcal-${current.start}-${hashId(current.title)}`,
           title: current.title,
           start: current.start,
           end,
@@ -129,17 +138,25 @@ function compact(iso: string): string {
 }
 
 function foldLine(line: string): string {
-  // RFC5545: lines SHOULD NOT exceed 75 octets; fold with CRLF + space.
-  if (line.length <= 74) return line;
+  // RFC5545 §3.1: lines MUST NOT exceed 75 OCTETS (not characters); fold with
+  // CRLF + space, never splitting a multi-byte code point.
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
   const parts: string[] = [];
-  let rest = line;
-  parts.push(rest.slice(0, 74));
-  rest = rest.slice(74);
-  while (rest.length > 73) {
-    parts.push(' ' + rest.slice(0, 73));
-    rest = rest.slice(73);
+  let current = '';
+  let currentBytes = 0;
+  for (const ch of line) {
+    const size = enc.encode(ch).length;
+    if (currentBytes + size > 75) {
+      parts.push(current);
+      current = ' ' + ch; // continuation line: leading space counts toward 75
+      currentBytes = 1 + size;
+    } else {
+      current += ch;
+      currentBytes += size;
+    }
   }
-  if (rest.length) parts.push(' ' + rest);
+  if (current) parts.push(current);
   return parts.join('\r\n');
 }
 

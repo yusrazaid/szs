@@ -8,6 +8,7 @@ import { requireAdmin, csrfOk } from '../../_lib/auth';
 import { json, error } from '../../_lib/http';
 import { audit, randomId, slugify } from '../../_lib/db';
 import { stripImageMetadata } from '../../_lib/exif';
+import { moveR2 } from '../../_lib/publish';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_UPLOAD = 8 * 1024 * 1024;
@@ -33,7 +34,23 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     const body = (await request.json().catch(() => null)) as any;
     const id = Number(body?.id);
     if (!id) return error('id required', 400);
+    const item = await env.DB.prepare('SELECT image_key FROM news_items WHERE id = ?')
+      .bind(id)
+      .first<{ image_key: string | null }>();
+    if (!item) return error('Not found', 404);
+
     if (body.action === 'publish') {
+      // Same parental-consent gate as the multipart path and the WhatsApp bot.
+      if (item.image_key && body.consentConfirmed !== '1' && body.consentConfirmed !== true) {
+        return error('This post has a photo — confirm parental photo consent before publishing.', 400);
+      }
+      let imageKey = item.image_key;
+      if (imageKey?.startsWith('drafts/')) {
+        const liveKey = `news/${imageKey.split('/').pop()}`;
+        await moveR2(env, imageKey, liveKey);
+        imageKey = liveKey;
+        await env.DB.prepare('UPDATE news_items SET image_key = ? WHERE id = ?').bind(imageKey, id).run();
+      }
       await env.DB.prepare(`UPDATE news_items SET published = 1, undone = 0, published_at = datetime('now') WHERE id = ?`).bind(id).run();
       await audit(env, admin.email, 'portal', 'publish', {
         kind: 'news',
@@ -44,8 +61,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
       });
       return json({ ok: true });
     } else if (body.action === 'unpublish') {
+      // Pull any live photo out of public serving.
+      if (item.image_key?.startsWith('news/')) {
+        const draftKey = `drafts/${item.image_key.split('/').pop()}`;
+        await moveR2(env, item.image_key, draftKey);
+        await env.DB.prepare('UPDATE news_items SET image_key = ? WHERE id = ?').bind(draftKey, id).run();
+      }
       await env.DB.prepare('UPDATE news_items SET published = 0 WHERE id = ?').bind(id).run();
     } else if (body.action === 'delete') {
+      if (item.image_key) await env.MEDIA.delete(item.image_key);
       await env.DB.prepare('DELETE FROM news_items WHERE id = ?').bind(id).run();
     } else {
       return error('Unknown action', 400);
@@ -76,6 +100,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     }
     const bytes = new Uint8Array(await f.arrayBuffer());
     const stripped = stripImageMetadata(bytes, f.type);
+    if (!stripped) return error('Photo could not be verified as metadata-free — rejected for privacy. Re-save or screenshot it and try again.', 400);
     const ext = f.type.includes('png') ? 'png' : f.type.includes('webp') ? 'webp' : f.type.includes('gif') ? 'gif' : 'jpg';
     imageKey = `${publish ? 'news' : 'drafts'}/${randomId()}.${ext}`;
     await env.MEDIA.put(imageKey, stripped, { httpMetadata: { contentType: f.type } });

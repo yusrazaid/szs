@@ -95,8 +95,10 @@ export interface AdminIdentity {
 export async function requireAdmin(request: Request, env: Env): Promise<AdminIdentity | null> {
   const token = parseCookies(request)[COOKIE];
   if (!token) return null;
-  const payload = await verifyToken<{ email: string }>(env, token);
-  if (payload?.email && isAllowedEmail(env, payload.email)) {
+  const payload = await verifyToken<{ email: string; purpose?: string }>(env, token);
+  // Purpose-bound: magic-link tokens (purpose:'magic', travel in URLs) must
+  // never double as session cookies.
+  if (payload?.purpose === 'session' && payload.email && isAllowedEmail(env, payload.email)) {
     return { email: payload.email.toLowerCase(), via: 'session' };
   }
   return null;
@@ -107,8 +109,8 @@ export function csrfOk(request: Request): boolean {
   return request.headers.get('X-SZS-Client') === 'szs-admin';
 }
 
-export async function makeMagicLink(env: Env, email: string): Promise<string> {
-  const token = await signToken(env, { email: email.toLowerCase(), purpose: 'magic' }, LINK_TTL);
+export async function makeMagicLink(env: Env, email: string, jti: string): Promise<string> {
+  const token = await signToken(env, { email: email.toLowerCase(), purpose: 'magic', jti }, LINK_TTL);
   return `${env.SITE_URL}/admin/verify/?token=${encodeURIComponent(token)}`;
 }
 

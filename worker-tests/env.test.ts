@@ -15,8 +15,14 @@ describe('allowlist', () => {
     expect(isAllowedPhone(env, '+353-86-1234567')).toBe(true);
   });
 
+  it('matches Meta webhook format (from WITHOUT leading +) — review blocker regression', () => {
+    expect(isAllowedPhone(env, '353861234567')).toBe(true);
+    expect(isAllowedPhone(env, '353877654321')).toBe(true);
+  });
+
   it('rejects unlisted numbers', () => {
     expect(isAllowedPhone(env, '+353860000000')).toBe(false);
+    expect(isAllowedPhone(env, '353860000000')).toBe(false);
     expect(isAllowedPhone(env, '')).toBe(false);
   });
 

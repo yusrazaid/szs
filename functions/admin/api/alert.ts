@@ -3,6 +3,7 @@ import type { Env } from '../../_lib/env';
 import { requireAdmin, csrfOk } from '../../_lib/auth';
 import { json, error, readJson } from '../../_lib/http';
 import { audit, randomId } from '../../_lib/db';
+import { supersedeLastPublish } from '../../_lib/publish';
 
 export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
   const admin = await requireAdmin(request, env);
@@ -22,6 +23,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
 
   if (body.action === 'clear') {
     await env.DB.prepare('UPDATE alerts SET active = 0 WHERE active = 1').run();
+    await supersedeLastPublish(env); // UNDO must not resurrect an explicitly cleared alert
     await audit(env, admin.email, 'portal', 'alert.clear', {});
     return json({ ok: true });
   }

@@ -22,7 +22,7 @@ function buildJpeg(): Uint8Array {
 
 describe('stripJpeg', () => {
   it('removes APPn and COM segments, keeps structure + entropy data', () => {
-    const out = stripJpeg(buildJpeg());
+    const out = stripJpeg(buildJpeg())!;
     const text = new TextDecoder().decode(out);
     expect(text).not.toContain('GPS-LOCATION-SECRET');
     expect(text).not.toContain('private comment');
@@ -38,9 +38,54 @@ describe('stripJpeg', () => {
     expect(out.some((b, i) => b === 0x11 && out[i + 1] === 0x22 && out[i + 2] === 0x33)).toBe(true);
   });
 
-  it('passes through non-JPEG data unchanged', () => {
+  it('rejects non-JPEG data (fail closed)', () => {
     const data = new Uint8Array([1, 2, 3]);
-    expect(stripJpeg(data)).toBe(data);
+    expect(stripJpeg(data)).toBeNull();
+  });
+
+  it('truncates APP1/Exif placed AFTER SOS (crafted bypass)', () => {
+    // SOI + DQT + SOS + entropy + APP1(GPS) + EOI
+    const seg = (marker: number, payload: number[]): number[] => {
+      const len = payload.length + 2;
+      return [0xff, marker, (len >> 8) & 0xff, len & 0xff, ...payload];
+    };
+    const bytes = new Uint8Array([
+      0xff, 0xd8,
+      ...seg(0xdb, [0x00, 0x01]),
+      ...seg(0xda, [0x00]),
+      0x11, 0x22, 0x33,
+      ...seg(0xe1, [...new TextEncoder().encode('Exif\0\0GPS-LAT-53.4025')]),
+      0xff, 0xd9,
+    ]);
+    const out = stripJpeg(bytes)!;
+    expect(out).not.toBeNull();
+    const text = new TextDecoder().decode(out);
+    expect(text).not.toContain('GPS-LAT-53.4025');
+    expect(text).not.toContain('Exif');
+    // image data preserved, properly terminated
+    expect(out.some((b, i) => b === 0x11 && out[i + 1] === 0x22)).toBe(true);
+    expect(out[out.length - 2]).toBe(0xff);
+    expect(out[out.length - 1]).toBe(0xd9);
+    // dispatch-level guarantee
+    expect(stripImageMetadata(bytes, 'image/jpeg')).not.toBeNull();
+    expect(new TextDecoder().decode(stripImageMetadata(bytes, 'image/jpeg')!)).not.toContain('GPS');
+  });
+
+  it('truncates XMP APP1 placed after SOS', () => {
+    const seg = (marker: number, payload: number[]): number[] => {
+      const len = payload.length + 2;
+      return [0xff, marker, (len >> 8) & 0xff, len & 0xff, ...payload];
+    };
+    const bytes = new Uint8Array([
+      0xff, 0xd8,
+      ...seg(0xda, [0x00]),
+      0x11, 0x22,
+      ...seg(0xe1, [...new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0<xmp>secret</xmp>')]),
+      0xff, 0xd9,
+    ]);
+    const out = stripImageMetadata(bytes, 'image/jpeg');
+    expect(out).not.toBeNull();
+    expect(new TextDecoder().decode(out!)).not.toContain('ns.adobe.com');
   });
 });
 
@@ -72,7 +117,7 @@ function buildPng(): Uint8Array {
 
 describe('stripPng', () => {
   it('removes eXIf/tEXt, keeps IHDR/IDAT/IEND', () => {
-    const out = stripPng(buildPng());
+    const out = stripPng(buildPng())!;
     const text = new TextDecoder().decode(out);
     expect(text).not.toContain('GPS-SECRET-EXIF');
     expect(text).not.toContain('private text');
@@ -104,20 +149,46 @@ function buildWebp(): Uint8Array {
 describe('stripWebp', () => {
   it('removes EXIF chunk and fixes RIFF size', () => {
     const input = buildWebp();
-    const out = stripWebp(input);
+    const out = stripWebp(input)!;
+    expect(out).not.toBeNull();
     const text = new TextDecoder().decode(out);
     expect(text).not.toContain('GPS-SECRET-WEBP');
     expect(text).toContain('VP8 ');
     const declared = new DataView(out.buffer, out.byteOffset, out.byteLength).getUint32(4, true);
     expect(declared).toBe(out.length - 8);
   });
+
+  it('REJECTS (null) a malformed file with oversized chunk before EXIF — never fail-open', () => {
+    const input = buildWebp();
+    // Corrupt the first chunk's size to overrun the buffer
+    const corrupted = new Uint8Array(input);
+    new DataView(corrupted.buffer).setUint32(12 + 4, 100000, true);
+    expect(stripWebp(corrupted)).toBeNull();
+    expect(stripImageMetadata(corrupted, 'image/webp')).toBeNull();
+  });
+});
+
+describe('fail-closed guarantees', () => {
+  it('rejects truncated PNG without IEND', () => {
+    const png = buildPng();
+    const truncated = png.subarray(0, png.length - 12); // cut IEND
+    expect(stripPng(truncated)).toBeNull();
+  });
+
+  it('stripImageMetadata never returns bytes containing Exif/XMP signatures', () => {
+    const jpeg = buildJpeg();
+    const out = stripImageMetadata(jpeg, 'image/jpeg')!;
+    const text = new TextDecoder('latin1').decode(out);
+    expect(text.includes('Exif\0\0')).toBe(false);
+    expect(text.includes('http://ns.adobe.com/xap/1.0/')).toBe(false);
+  });
 });
 
 describe('stripImageMetadata dispatch', () => {
   it('routes by content type and magic bytes', () => {
     const jpeg = buildJpeg();
-    expect(new TextDecoder().decode(stripImageMetadata(jpeg, 'image/jpeg'))).not.toContain('GPS-LOCATION-SECRET');
-    expect(new TextDecoder().decode(stripImageMetadata(jpeg, 'application/octet-stream'))).not.toContain('GPS-LOCATION-SECRET');
+    expect(new TextDecoder().decode(stripImageMetadata(jpeg, 'image/jpeg')!)).not.toContain('GPS-LOCATION-SECRET');
+    expect(new TextDecoder().decode(stripImageMetadata(jpeg, 'application/octet-stream')!)).not.toContain('GPS-LOCATION-SECRET');
     const pdf = new TextEncoder().encode('%PDF-1.7 not an image');
     expect(stripImageMetadata(pdf, 'application/pdf')).toBe(pdf);
   });

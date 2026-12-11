@@ -41,7 +41,9 @@ cached Google Calendar ICS feed (Channel C). Shape matches term-dates.json `even
   "start": "2026-08-31", "end": "2026-08-31", "type": "term|break|holiday|exam|event|meeting",
   "time": "11:15–11:45", "verify": false, "source": "calendar|google" } ] }
 ```
-Cache: 900s (`CALENDAR_CACHE_TTL_SECONDS`). Frontend falls back to the static JSON seed.
+HTTP cache: `public, max-age=300`. The Google-ICS sync gate caches for `CALENDAR_CACHE_TTL_SECONDS`
+(default 900s) server-side; a successful non-empty sync also prunes google-source rows deleted upstream.
+Events without a term (Google-synced) render in the "Other events" section. Frontend falls back to the static JSON seed.
 
 ## GET /api/calendar.ics
 Full-year ICS export (Content-Type `text/calendar; charset=utf-8`, Content-Disposition attachment).
@@ -90,13 +92,30 @@ PPSN is NOT collected at enquiry stage (data minimisation, audit §7.4). Stored 
 Only whitelisted prefixes: `news/`, `policies/`, `gallery/`. Uploads are EXIF-stripped server-side.
 
 ## Admin (Channel B) — /admin/* (magic-link session; optional Cloudflare Access edge gate)
-App-level auth is always the HMAC-signed session cookie; Access headers are never trusted.
-`GET /admin/api/me`, `GET/POST /admin/api/alert`, `GET/POST /admin/api/news`,
-`GET/POST /admin/api/policies`, `GET/POST /admin/api/config`, `GET /admin/api/audit`,
-`GET/POST/DELETE /admin/api/admins` (WhatsApp allowlist). All require admin session; CSRF token on mutations.
+App-level auth is always the HMAC-signed session cookie (`purpose:'session'`, 12h); Access headers
+are never trusted. Magic links are purpose-bound (`purpose:'magic'`, 15 min) and **one-time**
+(redeemed jti recorded). Mutations require the `X-SZS-Client: szs-admin` header (CSRF).
+
+Routes: `POST /admin/api/login` (allowlisted email → magic link; enumeration-safe response),
+`GET /admin/verify/?token=…` (validates + redeems once, sets session cookie, redirects to /admin/),
+`POST /admin/api/logout`, `GET /admin/api/me`,
+`GET/POST /admin/api/alert` (set/clear; clear supersedes the last publish for UNDO),
+`GET/POST /admin/api/news` (multipart create with EXIF-stripped photo + consent gate; JSON
+publish/unpublish/delete — publish moves drafts/→news/ and requires consentConfirmed when a photo
+exists; unpublish/undo move news/→drafts/; delete removes the R2 object),
+`GET/POST /admin/api/policies` (multipart PDF upload; published only with verified=1),
+`GET/POST /admin/api/config` (admissions changes are UNDO-able publishes),
+`GET /admin/api/audit`, `GET/POST /admin/api/admins` (WhatsApp allowlist; digits-only storage),
+`GET /admin/api/submissions[?reference=…]` (enquiries/applications — the only surface exposing
+child application data; authenticated admins only).
 
 ## WhatsApp webhook (Channel A) — POST /api/webhooks/whatsapp
 Meta Cloud API. Verifies `X-Hub-Signature-256` (HMAC-SHA256 of raw body with `WHATSAPP_APP_SECRET`).
 GET variant handles Meta's hub.challenge verification. Allowlist: `ALLOWED_ADMINS` (E.164).
-Commands: ALERT / CLEAR ALERT / NEWS / POLICY / ADMISSIONS / STATUS / UNDO / PUBLISH / EDIT / CANCEL.
-Human-in-the-loop: drafts stored in D1 `drafts`; nothing publishes before PUBLISH.
+Commands: ALERT / CLEAR ALERT / NEWS / POLICY / VERIFY POLICY / ADMISSIONS / STATUS / UNDO /
+PUBLISH / EDIT / CANCEL.
+Human-in-the-loop: drafts stored in D1 `drafts`; nothing publishes before PUBLISH. Policy drafts
+additionally require VERIFY POLICY (scrubbed + Board-approved) before PUBLISH — same gate as the
+portal. Sender allowlist compares digits-only normalised numbers (Meta sends `from` without '+').
+UNDO reverts the last non-superseded publish (CLEAR ALERT supersedes); undone news photos move
+back to non-servable drafts/, deleted posts remove their R2 objects.
