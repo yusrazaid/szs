@@ -1,0 +1,46 @@
+# GitHub Actions CI for szs — tests + build + privacy gate.
+#
+# ENABLE (one of):
+#  a) GitHub web UI: Add file → Create new file → path `.github/workflows/ci.yml`
+#     → paste this file's contents (below the header) → Commit.
+#  b) Terminal with workflow-scoped auth:
+#       gh auth refresh -s workflow
+#       mkdir -p .github/workflows && cp docs/github-actions-ci.yml .github/workflows/ci.yml
+#       git add .github/workflows/ci.yml && git commit -m "ci: enable GitHub Actions" && git push
+#
+# Stored under docs/ because the current deploy token lacks the `workflow`
+# OAuth scope. Cloudflare Pages' Git integration already provides preview +
+# production deploy CI/CD independently of this file.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests (worker logic)
+        run: npm test
+      - name: Static build
+        run: npm run build
+      - name: Privacy gate — no personal data or secrets in tracked files
+        run: |
+          if git grep -nE 'sk-sp-|ANTHROPIC_AUTH_TOKEN\s*=\s*\S' -- . ; then
+            echo "::error::Secret detected in tracked files"; exit 1
+          fi
+          if [ -d migration-archive/images ] && git ls-files migration-archive/images | grep -q .; then
+            echo "::error::Raw scraped images are tracked — safeguarding violation"; exit 1
+          fi
+          if git ls-files migration-archive/raw-html migration-archive/documents migration-archive/documents-text | grep -q .; then
+            echo "::error::Unscrubbed scraped documents/raw HTML are tracked"; exit 1
+          fi

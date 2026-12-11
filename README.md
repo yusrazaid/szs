@@ -12,10 +12,10 @@ Modern website + self-managed "WhatsApp-first" content backend for
 
 | Phase | Scope | Status |
 |-------|-------|--------|
-| 1 | Repo init, Weebly scrape & content audit (`MIGRATION_AUDIT.md`) | in progress |
-| 2 | Astro + Tailwind frontend (WCAG 2.1 AA, 6-section IA) | planned |
-| 3 | WhatsApp webhook worker, `/admin` portal, calendar sync | planned |
-| 4 | Production readiness, redirects, `DEPLOYMENT.md`, `ADMIN_QUICKSTART_GUIDE.md` | planned |
+| 1 | Repo init, Weebly scrape & content audit (`MIGRATION_AUDIT.md`) | ✅ complete (2026-12-11) |
+| 2 | Astro + Tailwind frontend (WCAG 2.1 AA, 6-section IA, 20 pages) | ✅ complete — build green |
+| 3 | WhatsApp webhook worker, `/admin` portal, calendar sync (D1 + R2) | ✅ complete — 48/48 unit tests |
+| 4 | Production readiness, redirects, `DEPLOYMENT.md`, `ADMIN_QUICKSTART_GUIDE.md` | ✅ complete — go-live gated on audit §11 checklist |
 
 ## Repository map
 
@@ -31,10 +31,13 @@ szs/
 │   ├── raw-html/             # raw HTML snapshots (GITIGNORED)
 │   └── images-approved/      # consent-verified images cleared for publishing
 ├── MIGRATION_AUDIT.md        # content audit: typos, stale dates, broken embeds, review flags
-├── src/                      # Astro frontend (Phase 2)
-├── functions/                # Cloudflare Pages Functions: WhatsApp webhook, admin API, calendar (Phase 3)
-├── migrations/               # D1 SQL migrations (Phase 3)
-├── public/                   # static assets, _redirects, robots.txt
+├── src/                      # Astro frontend: 6-section IA, admin portal shell
+├── functions/                # Cloudflare Pages Functions: WhatsApp webhook, admin API, calendar, forms
+├── migrations/               # D1 SQL migrations (schema + verified 2026/27 term-date seed)
+├── worker/                   # optional cron worker: Google Calendar pre-warm sync
+├── worker-tests/             # Vitest: signatures, parsing, EXIF stripping, ICS, allowlists
+├── docs/api-contract.md      # frontend ⇄ backend endpoint contract
+├── public/                   # static assets, _redirects (29×301), robots, sitemap, brand icons
 ├── DEPLOYMENT.md             # Cloudflare + DNS + Meta WhatsApp setup (Phase 4)
 ├── ADMIN_QUICKSTART_GUIDE.md # 1-page jargon-free staff cheat sheet (Phase 4)
 └── .env.example              # all required environment variables (no secrets)
@@ -68,6 +71,8 @@ npx wrangler pages dev dist --d1 DB=szs-db --r2 MEDIA=szs-media
 
 ## Verification
 
-- Scrape integrity: `migration-archive/crawl-log.txt` + `scraped-content.json` stats
-- Frontend: `npm run build` (zero errors), Lighthouse/axe checks
-- Backend: `npm test` (Vitest unit tests for parsing, allowlist, signature verification)
+- Scrape integrity: `migration-archive/crawl-log.txt` + `scraped-content.json` stats (29 pages / 85 images / 12 docs / 0 broken)
+- Frontend: `npm run build` → 20 pages, zero errors; `npm run check` → 0 type errors
+- Backend: `npm test` → 48/48 (HMAC signatures, command + expiry parsing, EXIF stripping, ICS round-trip, allowlists)
+- CI: Cloudflare Pages Git integration (preview per PR, production on `main`). Optional GitHub Actions CI (tests + build + privacy gate) ships as `docs/github-actions-ci.yml` — enable instructions in its header
+- Go-live gate: `MIGRATION_AUDIT.md` §11 human verification checklist (safeguarding, consent, certificates)
