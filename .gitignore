@@ -1,0 +1,61 @@
+# ============================================================
+# szs — Shaheeda Zainab School website
+# STRICT privacy-first ignore rules. This repo is PUBLIC.
+# ============================================================
+
+# --- Secrets & local config (NEVER commit) ---
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials.json
+
+# --- Dependencies & build outputs ---
+node_modules/
+dist/
+.astro/
+.next/
+.output/
+.vercel/
+.wrangler/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.cache/
+.pytest_cache/
+.ruff_cache/
+tmp/
+*.log
+.DS_Store
+
+# --- Raw scraped material: PENDING SAFEGUARDING REVIEW ---
+# Unverified photos (potentially of students) must NEVER be pushed
+# to this public repository until parental consent is confirmed
+# and a human approves each image.
+migration-archive/images/
+migration-archive/raw-html/
+
+# Policy documents/extractions carry personal data (DLP personal email/mobile,
+# postholder names) — gitignored until redacted & board-verified (audit §2.3).
+# The verified calendar PDF is re-hosted via public/documents/ in Phase 2.
+migration-archive/documents/
+migration-archive/documents-text/
+
+# Redaction patterns themselves contain the personal data being masked.
+migration-archive/redactions.local.json
+*.local.json
+
+# Approved, consent-verified images are staged here for the site
+# (this directory IS tracked once populated after human approval):
+#   migration-archive/images-approved/
+
+# --- Local wrangler / CF state ---
+.wrangler/
+.dev.vars.*

@@ -1,0 +1,138 @@
+robots.txt disallow rules: ['/ajax/', '/apps/']
+sitemap.xml: 28 page URLs
+  [image] presents1.jpg (43 KB) <- https://szainabschool.weebly.com/
+  [image] 4thclass2_orig.png (107 KB) <- https://szainabschool.weebly.com/
+  [image] 8919156.jpg (50 KB) <- https://szainabschool.weebly.com/
+  [image] screen-shot-2018-06-05-at-5-01-23-pm.png (427 KB) <- https://szainabschool.weebly.com/
+  [image] 1437933771.png (35 KB) <- https://szainabschool.weebly.com/
+  [image] 8125812.jpg (39 KB) <- https://szainabschool.weebly.com/
+  [image] 6972439.jpg (30 KB) <- https://szainabschool.weebly.com/
+  [image] 3165298.jpg (39 KB) <- https://szainabschool.weebly.com/
+  [image] 1974446.jpg (37 KB) <- https://szainabschool.weebly.com/
+  [image] 1803808.jpg (43 KB) <- https://szainabschool.weebly.com/
+  [image] 8048976.jpg (40 KB) <- https://szainabschool.weebly.com/
+  [image] 273575.jpg (44 KB) <- https://szainabschool.weebly.com/
+  [image] 6090181.jpg (55 KB) <- https://szainabschool.weebly.com/
+  [image] 6272340.jpg (24 KB) <- https://szainabschool.weebly.com/
+  [image] 3156817.jpg (52 KB) <- https://szainabschool.weebly.com/
+  [image] 8205587.jpg (57 KB) <- https://szainabschool.weebly.com/
+  [image] 9769719.jpg (46 KB) <- https://szainabschool.weebly.com/
+  [image] 1240731.jpg (51 KB) <- https://szainabschool.weebly.com/
+  [image] 1533792.jpg (36 KB) <- https://szainabschool.weebly.com/
+  [image] 7230797.jpg (54 KB) <- https://szainabschool.weebly.com/
+  [image] 1460693.jpg (47 KB) <- https://szainabschool.weebly.com/
+  [image] 6089692.jpg (51 KB) <- https://szainabschool.weebly.com/
+  [image] 6432985.jpg (84 KB) <- https://szainabschool.weebly.com/
+  [image] 7815711.jpg (79 KB) <- https://szainabschool.weebly.com/
+  [image] 2935072.jpg (46 KB) <- https://szainabschool.weebly.com/
+  [image] 1010125.jpg (41 KB) <- https://szainabschool.weebly.com/
+  [image] 733433.jpg (51 KB) <- https://szainabschool.weebly.com/
+  [image] 2351252.jpg (40 KB) <- https://szainabschool.weebly.com/
+  [image] 2821137.jpg (52 KB) <- https://szainabschool.weebly.com/
+  [image] 2402084.jpg (46 KB) <- https://szainabschool.weebly.com/
+  [image] 9177464.jpg (42 KB) <- https://szainabschool.weebly.com/
+  [image] 4086867.jpg (63 KB) <- https://szainabschool.weebly.com/
+  [image] 5085499.jpg (49 KB) <- https://szainabschool.weebly.com/
+  [image] 1773685.jpg (58 KB) <- https://szainabschool.weebly.com/
+  [image] 879149.jpg (60 KB) <- https://szainabschool.weebly.com/
+  [image] 9918894.jpg (73 KB) <- https://szainabschool.weebly.com/
+  [image] 6624852.jpg (71 KB) <- https://szainabschool.weebly.com/
+  [image] 7076880.jpg (67 KB) <- https://szainabschool.weebly.com/
+  [slideshow] 34 JS-config images archived
+PAGE https://szainabschool.weebly.com/ — 228 words, 5 imgs, 0 docs, 0 embeds
+  [image] main-bg.jpg (208 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] ribbons-horizontal.png (15 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] social-icons.png (5 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] search-bg.png (4 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] search-icon.png (1 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] content-left-bg.jpg (40 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] logo-top.png (11 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] logo-bottom.png (14 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] logo-bg.png (6 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] nav-bottom.png (56 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] nav-corner-blue.png (3 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] banner-tall.jpg (82 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] banner-short.jpg (32 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] landing-bg.png (0 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] link-hover-bg-blue.jpg (1 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] input-bg.jpg (1 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] gray.jpg (1 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [image] blue.jpg (1 KB) <- https://szainabschool.weebly.com/ (via CSS)
+  [document] uniform.docx (339 KB) <- https://szainabschool.weebly.com/school-uniform.html
+PAGE https://szainabschool.weebly.com/school-uniform.html — 57 words, 1 imgs, 1 docs, 0 embeds
+  [image] img-3724_1.jpg (71 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] img-3725_1.jpg (70 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 6204686.png (250 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 2031594.png (230 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 646872.png (143 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 2724837.png (128 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] img-3724_1_orig.jpg (242 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] img-3725_1_orig.jpg (233 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 6204686_orig.png (433 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 2031594_orig.png (443 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 646872_orig.png (257 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+  [image] 2724837_orig.png (229 KB) <- https://szainabschool.weebly.com/saftey-certifications.html
+PAGE https://szainabschool.weebly.com/saftey-certifications.html — 43 words, 13 imgs, 0 docs, 0 embeds
+  [embed] Google Slides 1A8zHwvybEeK… export blocked (HTTP 401); archiving viewer shell
+  [embed] Google Slides 1A8zHwvybEeK… via /pub (200 chars)
+PAGE https://szainabschool.weebly.com/staff--curriculum.html — 621 words, 1 imgs, 0 docs, 1 embeds
+  [document] child_protection_policy.docx (190 KB) <- https://szainabschool.weebly.com/child-protection.html
+PAGE https://szainabschool.weebly.com/child-protection.html — 57 words, 1 imgs, 1 docs, 0 embeds
+  [image] 1410703184.jpg (93 KB) <- https://szainabschool.weebly.com/code-of-conduct-for-parents.html
+PAGE https://szainabschool.weebly.com/code-of-conduct-for-parents.html — 43 words, 2 imgs, 0 docs, 0 embeds
+  [document] school-year-calendar__2026_-2027.pdf (87 KB) <- https://szainabschool.weebly.com/school-calendar.html
+PAGE https://szainabschool.weebly.com/school-calendar.html — 59 words, 1 imgs, 1 docs, 0 embeds
+  [slideshow] 34 JS-config images archived
+PAGE https://szainabschool.weebly.com/index.html — 228 words, 5 imgs, 0 docs, 0 embeds
+  [document] complaints_procedure_shaheeda_zainab_school_.docx (39 KB) <- https://szainabschool.weebly.com/complaint-procedure.html
+PAGE https://szainabschool.weebly.com/complaint-procedure.html — 57 words, 1 imgs, 1 docs, 0 embeds
+  [document] code_of_behaviour.docx (54 KB) <- https://szainabschool.weebly.com/code-of-behaviour.html
+PAGE https://szainabschool.weebly.com/code-of-behaviour.html — 57 words, 1 imgs, 1 docs, 0 embeds
+  [image] 9391227.png (397 KB) <- https://szainabschool.weebly.com/blog--news.html
+PAGE https://szainabschool.weebly.com/blog--news.html — 43 words, 2 imgs, 0 docs, 0 embeds
+PAGE https://szainabschool.weebly.com/announcements.html — 43 words, 1 imgs, 0 docs, 0 embeds
+  [embed] Google Form archived (1771 chars): https://docs.google.com/forms/d/e/1FAIpQLSdgndRrBKsNTdHHfa3CnPHlGst3MCX5WxM_GAs5
+PAGE https://szainabschool.weebly.com/secondary_application.html — 48 words, 1 imgs, 0 docs, 1 embeds
+  [document] doodle_4_google_competition.docx (274 KB) <- https://szainabschool.weebly.com/google-doodle.html
+PAGE https://szainabschool.weebly.com/google-doodle.html — 57 words, 1 imgs, 1 docs, 0 embeds
+  [embed] Google Slides 1V2-rQp0_SgK… exported to PDF (801 KB)
+PAGE https://szainabschool.weebly.com/about.html — 276 words, 1 imgs, 1 docs, 1 embeds
+  [document] anti-bullying_policy.pdf (474 KB) <- https://szainabschool.weebly.com/anti-bullying-policy.html
+PAGE https://szainabschool.weebly.com/anti-bullying-policy.html — 57 words, 1 imgs, 1 docs, 0 embeds
+PAGE https://szainabschool.weebly.com/links.html — 43 words, 1 imgs, 0 docs, 0 embeds
+PAGE https://szainabschool.weebly.com/application.html — 51 words, 1 imgs, 0 docs, 0 embeds
+  [embed] Google Form archived (844 chars): https://docs.google.com/forms/d/1IXLFCN-EDSxaf6KzfAsZQmAtVZKNbJPhxW5qHOt1zXE/vie
+PAGE https://szainabschool.weebly.com/feedback.html — 63 words, 1 imgs, 0 docs, 1 embeds
+  [document] 2019_child_protection_policy.pdf (241 KB) <- https://szainabschool.weebly.com/policies.html
+  [document] updated_child_safeguarding_statement.pdf (183 KB) <- https://szainabschool.weebly.com/policies.html
+  [document] child_safety_statement.pdf (253 KB) <- https://szainabschool.weebly.com/policies.html
+PAGE https://szainabschool.weebly.com/policies.html — 83 words, 1 imgs, 3 docs, 0 embeds
+  [document] _our_100th_day_of_school.docx (580 KB) <- https://szainabschool.weebly.com/100-days-of-school.html
+PAGE https://szainabschool.weebly.com/100-days-of-school.html — 57 words, 1 imgs, 1 docs, 0 embeds
+  [image] 1410701778.jpg (200 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410701899.jpg (207 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410701881.jpg (189 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410701980.jpg (50 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410702559.jpg (105 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410702634.jpg (36 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410702760.jpg (36 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+  [image] 1410702808.jpg (34 KB) <- https://szainabschool.weebly.com/administration-of-medicines-policy.html
+PAGE https://szainabschool.weebly.com/administration-of-medicines-policy.html — 43 words, 9 imgs, 0 docs, 0 embeds
+  [image] 1410701007.jpg (82 KB) <- https://szainabschool.weebly.com/ethos-statement.html
+PAGE https://szainabschool.weebly.com/ethos-statement.html — 43 words, 2 imgs, 0 docs, 0 embeds
+  [embed] Google Form archived (1733 chars): https://docs.google.com/forms/d/19m3mrwvL291Y7a5XtI8odUI2lBk4RJxu-B9rygX2K70/vie
+PAGE https://szainabschool.weebly.com/primary_application.html — 48 words, 1 imgs, 0 docs, 1 embeds
+  [image] 1412713386.png (147 KB) <- https://szainabschool.weebly.com/car-parking.html
+PAGE https://szainabschool.weebly.com/car-parking.html — 43 words, 2 imgs, 0 docs, 0 embeds
+  [map] coordinates: {'lat': 53.4025765, 'lng': -6.377655799999957}
+PAGE https://szainabschool.weebly.com/contact--location.html — 80 words, 1 imgs, 0 docs, 1 embeds
+  [image] 1410701196.jpg (167 KB) <- https://szainabschool.weebly.com/attendance-and-absence-policy.html
+  [image] 1410701250.jpg (202 KB) <- https://szainabschool.weebly.com/attendance-and-absence-policy.html
+  [image] 1410701319.jpg (188 KB) <- https://szainabschool.weebly.com/attendance-and-absence-policy.html
+PAGE https://szainabschool.weebly.com/attendance-and-absence-policy.html — 43 words, 4 imgs, 0 docs, 0 embeds
+PAGE https://szainabschool.weebly.com/events--pictures.html — 50 words, 1 imgs, 0 docs, 0 embeds
+  [image] 1412714029.png (276 KB) <- https://szainabschool.weebly.com/healthy-eating-policy.html
+  [image] 1412714102.png (216 KB) <- https://szainabschool.weebly.com/healthy-eating-policy.html
+PAGE https://szainabschool.weebly.com/healthy-eating-policy.html — 43 words, 3 imgs, 0 docs, 0 embeds
+
+DONE: {'pages_crawled': 29, 'images_downloaded': 85, 'documents_downloaded': 12, 'broken': 0, 'elapsed_seconds': 69.1}

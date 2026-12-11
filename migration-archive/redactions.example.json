@@ -1,0 +1,12 @@
+[
+  {
+    "pattern": "<regex matching a personal name found in scraped copy>",
+    "replacement": "[staff member — name masked for privacy]",
+    "ignore_case": true
+  },
+  {
+    "pattern": "<regex matching a personal phone number, e.g. \\+353\\s?8X\\s?XXX\\s?XXXX>",
+    "replacement": "[personal mobile masked]",
+    "ignore_case": true
+  }
+]
