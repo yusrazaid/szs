@@ -121,10 +121,10 @@ Non-secret vars are in `wrangler.toml` (`SITE_URL`, `CONTACT_FORWARD_EMAIL`, `WH
 
 ## 7. Admin portal (Channel B)
 
-**Option 1 (recommended): Cloudflare Access**
+**Option 1 (recommended): Cloudflare Access as an edge gate**
 1. Zero Trust → Access → Applications → **Self-hosted**, domain `szainabschool.com/admin*` (and `/admin/api/*`).
 2. Policy: allow emails `@szainabschool.com` + specific trustee emails (One-time PIN or Google IdP — the school already uses Google).
-3. The Functions trust `Cf-Access-Authenticated-User-Email` when it matches `ALLOWED_ADMIN_EMAILS`.
+3. App-level sign-in is **always** the magic-link session cookie — the Functions deliberately do **not** trust the `Cf-Access-Authenticated-User-Email` header (it is spoofable anywhere Access is not enforced, e.g. preview URLs or local dev). Access adds defence-in-depth at the edge; admins still sign in once per 12h via email link.
 
 **Option 2: magic-link fallback** — works with no extra Cloudflare product: set `ALLOWED_ADMIN_EMAILS`, `AUTH_SECRET`, `RESEND_API_KEY`; admins enter their email at `/admin` and click the 15-minute link.
 

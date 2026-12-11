@@ -50,9 +50,10 @@ verifies parental photo consent; only then are they copied to
 `migration-archive/images-approved/` (per-file approval log). Policy
 documents/extractions (`documents/`, `documents-text/`) are gitignored until
 personal data (DLP personal contacts, postholder names) is redacted and
-board-verified — see `MIGRATION_AUDIT.md` §2.3. Personal mobile numbers in
-archived form text are masked. Uploaded images are EXIF/GPS-stripped in the
-Worker before storage. No secrets are ever committed — see `.env.example`.
+board-verified — see `MIGRATION_AUDIT.md` §2.3. Personal mobile numbers and
+staff names in archived text are masked (crawler-enforced redactions).
+Uploaded images are EXIF/GPS-stripped in the Worker before storage. No
+secrets are ever committed — see `.env.example`.
 
 ## Commands
 

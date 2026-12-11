@@ -50,6 +50,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   }
 
   const today = new Date().toISOString().slice(0, 10);
+  const prev = await env.DB.prepare('SELECT status, pdf_key, last_reviewed FROM policies WHERE slug = ?')
+    .bind(slug)
+    .first<{ status: string; pdf_key: string | null; last_reviewed: string | null }>();
   await env.DB.prepare(
     `INSERT INTO policies (slug, title, category, pdf_key, last_reviewed, status, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
@@ -62,6 +65,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   )
     .bind(slug, name, category, pdfKey, lastReviewed || (pdfKey ? today : null), pdfKey && verified ? 'published' : 'pending')
     .run();
-  await audit(env, admin.email, 'portal', 'policy.update', { slug, hasPdf: !!pdfKey, verified });
+  if (pdfKey && verified) {
+    await audit(env, admin.email, 'portal', 'publish', {
+      kind: 'policy',
+      summary: `Policy "${name}" published`,
+      url: `${env.SITE_URL}/policies/${slug}/`,
+      undo: { type: 'policy', slug, previous: prev || null },
+      undone: false,
+    });
+  } else {
+    await audit(env, admin.email, 'portal', 'policy.update', { slug, hasPdf: !!pdfKey, verified });
+  }
   return json({ ok: true, slug });
 };

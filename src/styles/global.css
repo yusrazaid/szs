@@ -21,8 +21,9 @@
   --color-cream-100: #f4efe6;
   --color-cream-200: #e9e1d2;
 
-  --color-gold-600: #a87f2a;     /* AA-safe gold for text on cream */
-  --color-gold-500: #c89b3c;     /* accent fills, borders, motifs */
+  --color-gold-600: #8a6116;     /* AA-safe gold for text on light (5.1:1 cream, 5.5:1 white) */
+  --color-gold-500: #c89b3c;     /* accent fills, borders, motifs (never small text on light) */
+  --color-gold-300: #e8cf9a;     /* AA-safe gold for text on dark emerald (9:1) */
   --color-gold-100: #f3e8cf;
 
   --color-ink-900: #232a26;      /* body text — 14.9:1 on cream */
@@ -138,6 +139,14 @@ h1, h2, h3, h4 {
   text-underline-offset: 3px;
 }
 .link-gold:hover { color: var(--color-emerald-900); }
+
+/* Links on dark emerald surfaces (footer) — lighter gold for AA contrast */
+.link-gold-on-dark {
+  color: var(--color-gold-300);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-gold-on-dark:hover { color: #fff; }
 
 /* Skip link (WCAG 2.4.1) */
 .skip-link {

@@ -89,7 +89,8 @@ PPSN is NOT collected at enquiry stage (data minimisation, audit §7.4). Stored 
 `GET /media/<key>` streams R2 objects with immutable cache headers (keys are content-hashed).
 Only whitelisted prefixes: `news/`, `policies/`, `gallery/`. Uploads are EXIF-stripped server-side.
 
-## Admin (Channel B) — /admin/* (Cloudflare Access or magic-link)
+## Admin (Channel B) — /admin/* (magic-link session; optional Cloudflare Access edge gate)
+App-level auth is always the HMAC-signed session cookie; Access headers are never trusted.
 `GET /admin/api/me`, `GET/POST /admin/api/alert`, `GET/POST /admin/api/news`,
 `GET/POST /admin/api/policies`, `GET/POST /admin/api/config`, `GET /admin/api/audit`,
 `GET/POST/DELETE /admin/api/admins` (WhatsApp allowlist). All require admin session; CSRF token on mutations.

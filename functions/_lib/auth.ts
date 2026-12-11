@@ -83,14 +83,16 @@ export interface AdminIdentity {
   via: 'access' | 'session';
 }
 
-/** Resolve the admin identity, or null. */
+/**
+ * Resolve the admin identity, or null.
+ * SECURITY: only the HMAC-signed session cookie is trusted. The
+ * Cf-Access-Authenticated-User-Email header is deliberately NOT trusted —
+ * it is spoofable wherever Access is not enforced (e.g. local dev, preview
+ * URLs, or a misconfigured zone). Cloudflare Access may still gate /admin at
+ * the edge as defence-in-depth; app-level auth is always the magic-link
+ * session.
+ */
 export async function requireAdmin(request: Request, env: Env): Promise<AdminIdentity | null> {
-  // Mode 1: Cloudflare Access
-  const accessEmail = request.headers.get('Cf-Access-Authenticated-User-Email');
-  if (accessEmail && isAllowedEmail(env, accessEmail)) {
-    return { email: accessEmail.toLowerCase(), via: 'access' };
-  }
-  // Mode 2: session cookie
   const token = parseCookies(request)[COOKIE];
   if (!token) return null;
   const payload = await verifyToken<{ email: string }>(env, token);

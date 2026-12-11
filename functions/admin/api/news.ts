@@ -35,6 +35,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     if (!id) return error('id required', 400);
     if (body.action === 'publish') {
       await env.DB.prepare(`UPDATE news_items SET published = 1, undone = 0, published_at = datetime('now') WHERE id = ?`).bind(id).run();
+      await audit(env, admin.email, 'portal', 'publish', {
+        kind: 'news',
+        summary: `News post #${id} published`,
+        url: `${env.SITE_URL}/calendar-news/`,
+        undo: { type: 'news', id },
+        undone: false,
+      });
+      return json({ ok: true });
     } else if (body.action === 'unpublish') {
       await env.DB.prepare('UPDATE news_items SET published = 0 WHERE id = ?').bind(id).run();
     } else if (body.action === 'delete') {

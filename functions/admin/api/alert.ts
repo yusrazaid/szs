@@ -35,6 +35,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     if (isNaN(d.getTime())) return error('Invalid expiry date', 400);
     expiresAt = d.toISOString();
   }
+  const prev = await env.DB.prepare('SELECT id FROM alerts WHERE active = 1').all<{ id: string }>();
   await env.DB.prepare('UPDATE alerts SET active = 0 WHERE active = 1').run();
   const id = randomId();
   await env.DB.prepare(
@@ -42,6 +43,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   )
     .bind(id, severity, message, expiresAt, admin.email)
     .run();
-  await audit(env, admin.email, 'portal', 'alert.set', { id, severity, expiresAt });
+  // 'publish' entry with undo payload → UNDO works for portal actions too.
+  await audit(env, admin.email, 'portal', 'publish', {
+    kind: 'alert',
+    summary: `Alert set (${severity}): ${message.slice(0, 80)}`,
+    url: `${env.SITE_URL}/`,
+    undo: { type: 'alert', id, previousActive: (prev.results || []).map((r) => r.id) },
+    undone: false,
+  });
   return json({ ok: true, id });
 };

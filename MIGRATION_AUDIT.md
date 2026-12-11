@@ -45,6 +45,7 @@
 
 - `images/` — raw photographs may show identifiable children and were scraped with **zero consent documentation**; a public repo push would be an immediate GDPR/child-protection incident. Untracked until per-file human approval.
 - `raw-html/` — contains email-obfuscation payloads, full Google Form IDs of unlisted forms, and form description text that includes a staff member's **personal mobile number** and personal email addresses. It is the evidentiary source for this audit but must not be public.
+- Staff names in the tracked dumps (`text/staff--curriculum.txt`, `scraped-content.json`) are **masked** via the same crawler redaction mechanism — legacy bios are stale and require fresh publication consent (§11 item 17); unmasked originals remain only in gitignored `raw-html/`.
 
 ### 2.3 documents/ personal-data handling (action taken at Phase-1 commit)
 

@@ -82,7 +82,8 @@ export async function publishDraft(env: Env, draft: DraftRow, actor: string): Pr
       imageKey = `news/${randomId()}-${images[0].key.split('/').pop()}`;
       await moveR2(env, images[0].key, imageKey);
       imageAlt = images[0].alt || payload.title || 'School photo';
-      // Extra photos stay in drafts/ (not public) — portal can attach later.
+      // Extra photos remain in drafts/ (not publicly servable); they are
+      // discarded with the draft lifecycle. One photo per post for now.
     }
     const res = await env.DB.prepare(
       `INSERT INTO news_items (slug, title, body, category, image_key, image_alt, published, published_at, created_by)
