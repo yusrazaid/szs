@@ -16,12 +16,14 @@ Outputs:
 """
 import argparse
 import base64
+from collections import deque
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 APPROVED_LOGO = ROOT / "migration-archive" / "images-approved" / "school-logo.png"
+APPROVED_EMBLEM = ROOT / "migration-archive" / "images-approved" / "school-emblem.png"
 PUBLIC_DIR = ROOT / "public"
 
 EMERALD = (15, 76, 58, 255)
@@ -56,6 +58,53 @@ def unmatte_logo(src_path: Path) -> Image.Image:
     return out.crop(bbox) if bbox else out
 
 
+def extract_emblem(logo: Image.Image) -> Image.Image:
+    """Extract only the central tree-and-open-book emblem without surrounding text."""
+    work = logo.copy()
+    w, h = work.size
+    wpx = work.load()
+    # Sever the faint anti-aliasing fringe bridge between the arched 'I' and top-right leaf.
+    for bx in range(109, 115):
+        for by in (21, 22):
+            if bx < w and by < h and wpx[bx, by][3] < 80:
+                wpx[bx, by] = (0, 0, 0, 0)
+
+    visited = [[False] * h for _ in range(w)]
+    comps = []
+    for x in range(w):
+        for y in range(h):
+            if wpx[x, y][3] > 0 and not visited[x][y]:
+                q = deque([(x, y)])
+                visited[x][y] = True
+                pts = []
+                while q:
+                    cx, cy = q.popleft()
+                    pts.append((cx, cy))
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < w and 0 <= ny < h and not visited[nx][ny] and wpx[nx, ny][3] > 0:
+                                visited[nx][ny] = True
+                                q.append((nx, ny))
+                comps.append(pts)
+
+    if not comps:
+        raise ValueError("No opaque pixels found in logo when extracting emblem.")
+
+    main_pts = max(comps, key=len)
+    clean = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    cpx = clean.load()
+    for px_x, px_y in main_pts:
+        cpx[px_x, px_y] = wpx[px_x, px_y]
+
+    bbox = clean.getbbox()
+    emblem = clean.crop(bbox) if bbox else clean
+    assert 125 <= emblem.width <= 140 and 125 <= emblem.height <= 140, (
+        f"Unexpected emblem dimensions: {emblem.size}"
+    )
+    return emblem
+
+
 def font(size: int, bold: bool = False, serif: bool = False):
     if serif and bold:
         candidates = [
@@ -85,25 +134,25 @@ def font(size: int, bold: bool = False, serif: bool = False):
         return ImageFont.load_default()
 
 
-def write_favicon_svg(logo_png_path: Path):
-    encoded = base64.b64encode(logo_png_path.read_bytes()).decode("ascii")
+def write_favicon_svg(emblem_png_path: Path):
+    encoded = base64.b64encode(emblem_png_path.read_bytes()).decode("ascii")
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n'
         '  <rect x="1" y="1" width="62" height="62" rx="12" fill="#FAF8F4" stroke="#C89B3C" stroke-width="2" />\n'
-        f'  <image x="6" y="4" width="52" height="56" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{encoded}" />\n'
+        f'  <image x="7" y="7" width="50" height="50" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{encoded}" />\n'
         "</svg>\n"
     )
     (PUBLIC_DIR / "favicon.svg").write_text(svg, encoding="utf-8")
 
 
-def write_favicon_ico(logo: Image.Image):
+def write_favicon_ico(emblem: Image.Image):
     canvas = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
     draw.rounded_rectangle([4, 4, 252, 252], radius=48, fill=CREAM, outline=GOLD, width=8)
-    lw, lh = logo.size
-    scale = min(208 / lw, 212 / lh)
+    lw, lh = emblem.size
+    scale = min(204 / lw, 204 / lh)
     nw, nh = int(round(lw * scale)), int(round(lh * scale))
-    resized = logo.resize((nw, nh), Image.Resampling.LANCZOS)
+    resized = emblem.resize((nw, nh), Image.Resampling.LANCZOS)
     canvas.alpha_composite(resized, ((256 - nw) // 2, (256 - nh) // 2))
     canvas.save(
         PUBLIC_DIR / "favicon.ico",
@@ -124,7 +173,7 @@ def write_touch_icon(logo: Image.Image):
     img.convert("RGB").save(PUBLIC_DIR / "apple-touch-icon.png", optimize=True)
 
 
-def write_og_image(logo: Image.Image):
+def write_og_image(emblem: Image.Image):
     img = Image.new("RGBA", (1200, 630), CREAM)
     draw = ImageDraw.Draw(img)
     draw.rectangle([0, 0, 1200, 12], fill=GOLD)
@@ -136,12 +185,13 @@ def write_og_image(logo: Image.Image):
         outline=CREAM_BORDER,
         width=2,
     )
-    lw, lh = logo.size
-    ow, oh = int(round(lw * 1.62)), int(round(lh * 1.62))
-    logo_og = logo.resize((ow, oh), Image.Resampling.LANCZOS).filter(
+    lw, lh = emblem.size
+    scale = min(228 / lw, 228 / lh)
+    ow, oh = int(round(lw * scale)), int(round(lh * scale))
+    emblem_og = emblem.resize((ow, oh), Image.Resampling.LANCZOS).filter(
         ImageFilter.UnsharpMask(radius=0.9, percent=70, threshold=3)
     )
-    img.alpha_composite(logo_og, (64 + (300 - ow) // 2, 125 + (380 - oh) // 2))
+    img.alpha_composite(emblem_og, (64 + (300 - ow) // 2, 125 + (380 - oh) // 2))
 
     draw.text((410, 175), "Shaheeda Zainab", font=font(60, bold=True, serif=True), fill=EMERALD_DARK)
     draw.text((410, 258), "Muslim Independent Primary School", font=font(35), fill=EMERALD)
@@ -181,18 +231,29 @@ def main():
             raise FileNotFoundError(f"Missing approved logo at {APPROVED_LOGO}; pass --source to generate it.")
         logo = Image.open(APPROVED_LOGO).convert("RGBA")
 
+    emblem = extract_emblem(logo)
+    if args.source is not None or not APPROVED_EMBLEM.exists():
+        clean_approved_emblem = Image.new("RGBA", emblem.size)
+        clean_approved_emblem.paste(emblem)
+        clean_approved_emblem.save(APPROVED_EMBLEM, format="PNG", optimize=True)
+
     public_logo = PUBLIC_DIR / "school-logo.png"
     clean_pub = Image.new("RGBA", logo.size)
     clean_pub.paste(logo)
     clean_pub.save(public_logo, format="PNG", optimize=True)
 
-    write_favicon_svg(public_logo)
-    write_favicon_ico(logo)
+    public_emblem = PUBLIC_DIR / "school-emblem.png"
+    clean_emblem = Image.new("RGBA", emblem.size)
+    clean_emblem.paste(emblem)
+    clean_emblem.save(public_emblem, format="PNG", optimize=True)
+
+    write_favicon_svg(public_emblem)
+    write_favicon_ico(emblem)
     write_touch_icon(logo)
-    write_og_image(logo)
+    write_og_image(emblem)
     print(
-        f"wrote {public_logo}, favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png "
-        f"(logo {logo.size[0]}x{logo.size[1]})"
+        f"wrote {public_logo}, {public_emblem}, favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png "
+        f"(logo {logo.size[0]}x{logo.size[1]}, emblem {emblem.size[0]}x{emblem.size[1]})"
     )
 
 

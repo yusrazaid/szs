@@ -48,12 +48,12 @@ export const defaults = {
 } as const;
 
 export const nav = [
-  { label: 'Home', href: '/' },
-  { label: 'About & Curriculum', href: '/about/' },
-  { label: 'Admissions', href: '/admissions/' },
-  { label: 'Calendar & News', href: '/calendar-news/' },
-  { label: 'Policies & Safeguarding', href: '/policies/' },
-  { label: 'Contact & Location', href: '/contact/' },
+  { label: 'Home', shortLabel: 'Home', href: '/' },
+  { label: 'About & Curriculum', shortLabel: 'About', href: '/about/' },
+  { label: 'Admissions', shortLabel: 'Admissions', href: '/admissions/' },
+  { label: 'Calendar & News', shortLabel: 'Calendar & News', href: '/calendar-news/' },
+  { label: 'Policies & Safeguarding', shortLabel: 'Policies', href: '/policies/' },
+  { label: 'Contact & Location', shortLabel: 'Contact', href: '/contact/' },
 ] as const;
 
 export const quickLinks = [

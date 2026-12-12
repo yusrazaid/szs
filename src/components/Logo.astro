@@ -1,24 +1,29 @@
 ---
 /**
- * Official school crest — Shaheeda Zainab Independent Muslim School
- * tree-and-open-book logo (`public/school-logo.png`, aspect 148:160),
- * approved via migration-archive/images-approved/APPROVAL_LOG.md.
+ * Official school mark — Shaheeda Zainab Muslim Independent Primary School:
+ * - `emblem` (default): tree-and-open-book mark (`public/school-emblem.png`, aspect 132:130)
+ * - `crest`: full school crest with lettering (`public/school-logo.png`, aspect 148:160)
+ * Approved via migration-archive/images-approved/APPROVAL_LOG.md.
  */
 interface Props {
+  variant?: 'emblem' | 'crest';
   size?: number;
   alt?: string;
   class?: string;
 }
 const {
-  size = 56,
-  alt = 'Shaheeda Zainab Independent Muslim School logo',
+  variant = 'emblem',
+  size = 38,
+  alt = 'Shaheeda Zainab Muslim Independent Primary School emblem',
   class: className = '',
 } = Astro.props;
-const width = Math.round((size * 148) / 160);
+const isCrest = variant === 'crest';
+const src = isCrest ? '/school-logo.png' : '/school-emblem.png';
+const width = isCrest ? Math.round((size * 148) / 160) : Math.round((size * 132) / 130);
 ---
 
 <img
-  src="/school-logo.png"
+  src={src}
   alt={alt}
   aria-hidden={alt === '' ? 'true' : undefined}
   width={width}

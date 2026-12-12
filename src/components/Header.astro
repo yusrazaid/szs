@@ -8,17 +8,19 @@ const isActive = (href: string) =>
 ---
 
 <header class="sticky top-0 z-40 border-b border-cream-200 bg-cream-50/95 backdrop-blur no-print">
-  <div class="container-page flex items-center justify-between gap-4 py-3">
-    <a href="/" class="flex items-center gap-3 shrink-0" aria-label={`${school.shortName} — home`}>
-      <Logo size={56} alt="" />
+  <div class="container-page flex min-h-[4.5rem] items-center justify-between gap-3 py-2.5 xl:gap-4">
+    <a href="/" class="group flex shrink-0 items-center gap-3" aria-label={`${school.name} — home`}>
+      <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cream-200 bg-white p-1.5 shadow-xs transition-colors group-hover:border-gold-500">
+        <Logo variant="emblem" size={38} alt="" />
+      </span>
       <span class="leading-tight">
-        <span class="block font-display text-lg font-semibold text-emerald-950">Shaheeda Zainab</span>
-        <span class="block text-xs font-medium tracking-wide text-ink-500 uppercase">Muslim Independent Primary School</span>
+        <span class="block font-display text-lg font-semibold leading-snug text-emerald-950">Shaheeda Zainab</span>
+        <span class="block text-xs font-medium leading-snug text-emerald-800">Muslim Independent Primary School</span>
       </span>
     </a>
 
     <nav aria-label="Main" class="hidden lg:block">
-      <ul class="flex items-center gap-1">
+      <ul class="flex items-center gap-0.5 xl:gap-1">
         {
           nav.map((item) => (
             <li>
@@ -26,13 +28,14 @@ const isActive = (href: string) =>
                 href={item.href}
                 aria-current={isActive(item.href) ? 'page' : undefined}
                 class:list={[
-                  'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                  'inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors 2xl:px-3',
                   isActive(item.href)
-                    ? 'bg-emerald-900 text-white'
+                    ? 'bg-emerald-100/80 text-emerald-950 ring-1 ring-inset ring-emerald-900/20'
                     : 'text-ink-700 hover:bg-emerald-50 hover:text-emerald-900',
                 ]}
               >
-                {item.label}
+                <span class="xl:hidden">{item.shortLabel}</span>
+                <span class="hidden xl:inline">{item.label}</span>
               </a>
             </li>
           ))
@@ -40,11 +43,16 @@ const isActive = (href: string) =>
       </ul>
     </nav>
 
-    <div class="flex items-center gap-2">
-      <a href="/admissions/" class="btn-primary hidden sm:inline-flex text-sm">Apply Now</a>
+    <div class="flex shrink-0 items-center gap-2">
+      <a
+        href="/admissions/"
+        class="hidden sm:inline-flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800"
+      >
+        Apply Now
+      </a>
       <button
         type="button"
-        class="lg:hidden inline-flex h-12 w-12 items-center justify-center rounded-lg border-2 border-emerald-900 text-emerald-900"
+        class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-emerald-900 text-emerald-900"
         aria-expanded="false"
         aria-controls="mobile-menu"
         data-menu-button
@@ -69,7 +77,9 @@ const isActive = (href: string) =>
                 aria-current={isActive(item.href) ? 'page' : undefined}
                 class:list={[
                   'block rounded-lg px-4 py-3 text-base font-semibold',
-                  isActive(item.href) ? 'bg-emerald-900 text-white' : 'text-ink-900 hover:bg-emerald-50',
+                  isActive(item.href)
+                    ? 'bg-emerald-100/80 text-emerald-950 ring-1 ring-inset ring-emerald-900/20'
+                    : 'text-ink-900 hover:bg-emerald-50',
                 ]}
               >
                 {item.label}
