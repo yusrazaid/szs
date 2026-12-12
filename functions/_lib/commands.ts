@@ -35,12 +35,45 @@ function parseClock(token: string): { h: number; m: number } | null {
   return { h, m: min };
 }
 
+const DUBLIN_PARTS_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Dublin',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+function dublinParts(d: Date): { year: number; month: number; day: number; hour: number; minute: number; second: number; isoDate: string; weekday: number } {
+  const map: Record<string, string> = {};
+  for (const p of DUBLIN_PARTS_FMT.formatToParts(d)) {
+    if (p.type !== 'literal') map[p.type] = p.value;
+  }
+  const year = Number(map.year);
+  const month = Number(map.month);
+  const day = Number(map.day);
+  const hour = Number(map.hour === '24' ? '0' : map.hour);
+  const minute = Number(map.minute);
+  const second = Number(map.second);
+  const isoDate = `${map.year}-${map.month}-${map.day}`;
+  const weekday = new Date(`${isoDate}T12:00:00Z`).getUTCDay();
+  return { year, month, day, hour, minute, second, isoDate, weekday };
+}
+
+function addDaysIso(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * Extract an expiry clause from alert text. Supports:
  *  "until Friday 5pm", "until 5pm Friday", "until tomorrow", "until 17:00",
  *  "until 2026-12-15", "for 2 hours", "until Mon 9am".
  * Returns cleaned body + ISO expiry (UTC; input times treated as Europe/Dublin
- * local wall time — approximated with fixed offset handling below).
+ * local wall time).
  */
 export function parseExpiry(
   text: string,
@@ -53,6 +86,7 @@ export function parseExpiry(
     /\buntil\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)(?:\s+(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat))?\b/i,
     /\bfor\s+(\d+)\s*(hours?|hrs?|days?)\b/i,
   ];
+  const localNow = dublinParts(now);
   for (const pat of patterns) {
     const m = text.match(pat);
     if (!m) continue;
@@ -68,57 +102,57 @@ export function parseExpiry(
       exp = new Date(now.getTime() + n * (/day/i.test(m[2]) ? 86400000 : 3600000));
     } else if (/^\d{4}-\d{2}-\d{2}$/.test(m[1])) {
       const clock = m[2] ? parseClock(m[2]) : { h: 23, m: 59 };
-      if (clock) exp = localDublinToUtc(m[1], clock.h, clock.m, now);
+      if (clock) exp = localDublinToUtc(m[1], clock.h, clock.m);
     } else if (/^(tomorrow|today)$/i.test(m[1])) {
-      const d = new Date(now);
-      if (/tomorrow/i.test(m[1])) d.setUTCDate(d.getUTCDate() + 1);
+      const dateIso = /tomorrow/i.test(m[1]) ? addDaysIso(localNow.isoDate, 1) : localNow.isoDate;
       const clock = m[2] ? parseClock(m[2]) : { h: 23, m: 59 };
-      if (clock) exp = localDublinToUtc(d.toISOString().slice(0, 10), clock.h, clock.m, now);
+      if (clock) exp = localDublinToUtc(dateIso, clock.h, clock.m);
     } else if (WEEKDAYS[m[1].toLowerCase()] !== undefined && !/^\d/.test(m[1])) {
       const target = WEEKDAYS[m[1].toLowerCase()];
-      const d = new Date(now);
-      const delta = (target - d.getUTCDay() + 7) % 7 || 7; // next occurrence (today→next week)
-      d.setUTCDate(d.getUTCDate() + delta);
+      const delta = (target - localNow.weekday + 7) % 7 || 7; // next occurrence (today→next week)
+      const dateIso = addDaysIso(localNow.isoDate, delta);
       const clock = m[2] ? parseClock(m[2]) : { h: 17, m: 0 };
-      if (clock) exp = localDublinToUtc(d.toISOString().slice(0, 10), clock.h, clock.m, now);
+      if (clock) exp = localDublinToUtc(dateIso, clock.h, clock.m);
     } else if (/^\d/.test(m[1]) && parseClock(m[1])) {
       // "until 5pm [today|tomorrow|Friday]" — time on the named day, else today
       const clock = parseClock(m[1])!;
-      const d = new Date(now);
+      let dateIso = localNow.isoDate;
       if (m[2]) {
         if (/^tomorrow$/i.test(m[2])) {
-          d.setUTCDate(d.getUTCDate() + 1);
+          dateIso = addDaysIso(localNow.isoDate, 1);
         } else if (!/^today$/i.test(m[2]) && WEEKDAYS[m[2].toLowerCase()] !== undefined) {
           const target = WEEKDAYS[m[2].toLowerCase()];
-          const delta = (target - d.getUTCDay() + 7) % 7 || 7;
-          d.setUTCDate(d.getUTCDate() + delta);
+          const delta = (target - localNow.weekday + 7) % 7 || 7;
+          dateIso = addDaysIso(localNow.isoDate, delta);
         }
       }
-      exp = localDublinToUtc(d.toISOString().slice(0, 10), clock.h, clock.m, now);
-      if (exp.getTime() <= now.getTime() && !m[2]) exp.setUTCDate(exp.getUTCDate() + 1);
+      exp = localDublinToUtc(dateIso, clock.h, clock.m);
+      if (exp.getTime() <= now.getTime() && !m[2]) {
+        exp = localDublinToUtc(addDaysIso(dateIso, 1), clock.h, clock.m);
+      }
     }
     if (exp && !isNaN(exp.getTime())) return { body, expiresAt: exp.toISOString() };
   }
   return { body: text.trim(), expiresAt: null };
 }
 
+function dublinOffsetMs(utcDate: Date): number {
+  const p = dublinParts(utcDate);
+  const asUtcMs = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  const alignedUtcMs = Math.floor(utcDate.getTime() / 1000) * 1000;
+  return asUtcMs - alignedUtcMs;
+}
+
 /**
- * Europe/Dublin wall time → UTC. Ireland is UTC+0 (GMT, Oct–Mar) / UTC+1 (IST,
- * Mar–Oct). Approximate Irish Summer Time with the EU rule: last Sunday of
- * March 01:00 UTC → last Sunday of October 01:00 UTC.
+ * Europe/Dublin wall time → UTC using IANA tz rules via Intl.DateTimeFormat
+ * (handles GMT/IST transitions at 01:00 UTC accurately).
  */
-export function localDublinToUtc(dateIso: string, h: number, m: number, now = new Date()): Date {
-  const probe = new Date(`${dateIso}T12:00:00Z`);
-  const year = probe.getUTCFullYear();
-  const lastSunday = (month: number) => {
-    const d = new Date(Date.UTC(year, month + 1, 0)); // last day of month
-    d.setUTCDate(d.getUTCDate() - d.getUTCDay());
-    return d;
-  };
-  const istStart = lastSunday(2); // March
-  const istEnd = lastSunday(9);   // October
-  const ist = probe >= istStart && probe < istEnd;
-  return new Date(`${dateIso}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00${ist ? '+01:00' : '+00:00'}`);
+export function localDublinToUtc(dateIso: string, h: number, m: number): Date {
+  const match = dateIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return new Date(NaN);
+  const wallMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), h, m, 0);
+  const guessMs = wallMs - dublinOffsetMs(new Date(wallMs));
+  return new Date(wallMs - dublinOffsetMs(new Date(guessMs)));
 }
 
 const URGENT_WORDS = /\b(clos(?:ed|ure)|urgent|emergency|snow|ice|storm|danger|evacuat\w*|cancel(?:led|lation)?)\b/i;

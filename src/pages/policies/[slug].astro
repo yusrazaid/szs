@@ -47,8 +47,8 @@ const isSafeguarding = policy.categoryOrder === 0;
   <section class="container-page mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
     <div class="grid gap-6">
       <div class={`rounded-xl border-2 p-5 ${status.cls}`} role="note" data-policy-status>
-        <p class="font-bold">{status.label}</p>
-        <p class="mt-1 text-sm">{status.note}</p>
+        <p class="font-bold" data-status-label>{status.label}</p>
+        <p class="mt-1 text-sm" data-status-note>{status.note}</p>
         <p class="mt-2 text-sm" data-last-reviewed>
           Last updated: {policy.lastReviewed ?? 'Review pending'}
         </p>
@@ -125,7 +125,7 @@ const isSafeguarding = policy.categoryOrder === 0;
   // Runtime overlay: enable the verified PDF + review date when published via D1.
   const slug = location.pathname.split('/').filter(Boolean).pop() || '';
   fetch('/api/policies', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
     .then((data: any) => {
       const p = data?.policies?.find((x: any) => x.slug === slug);
       if (!p) return;
@@ -147,8 +147,10 @@ const isSafeguarding = policy.categoryOrder === 0;
         const banner = document.querySelector('[data-policy-status]');
         if (banner) {
           banner.className = 'rounded-xl border-2 p-5 border-emerald-700 bg-emerald-50 text-emerald-950';
-          const label = banner.querySelector('p');
+          const label = banner.querySelector('[data-status-label]');
           if (label) label.textContent = 'Published';
+          const note = banner.querySelector('[data-status-note]');
+          if (note) note.textContent = 'This is the current ratified version.';
         }
       }
     })

@@ -27,6 +27,19 @@ import '../styles/global.css';
         <button data-logout class="hidden rounded-lg border-2 border-[#0F4C3A] px-4 py-2 text-sm font-semibold text-[#0F4C3A]">Sign out</button>
       </header>
 
+      <!-- Static preview notice -->
+      <section data-static-preview class="hidden rounded-xl border border-[#c89b3c] bg-[#f3e8cf] p-6 shadow-sm" role="note">
+        <h2 class="text-lg font-bold text-[#0F4C3A]">Admin backend not connected on this host</h2>
+        <p class="mt-2 text-sm text-[#232A26]">
+          This preview runs as a static site (no Cloudflare Pages Functions or D1/R2 bindings).
+          The admin portal and WhatsApp webhook activate once deployed to Cloudflare Pages per
+          <code>DEPLOYMENT.md</code>.
+        </p>
+        <p class="mt-3 text-sm">
+          <a href="/" class="font-semibold text-[#0F4C3A] underline underline-offset-2">Return to school homepage</a>
+        </p>
+      </section>
+
       <!-- Login view -->
       <section data-login class="hidden rounded-xl border border-[#e9e1d2] bg-white p-6 shadow-sm">
         <h2 class="text-lg font-bold text-[#0F4C3A]">Sign in</h2>
@@ -42,21 +55,21 @@ import '../styles/global.css';
 
       <!-- Dashboard -->
       <section data-dashboard class="hidden">
-        <nav class="mb-5 flex flex-wrap gap-2" aria-label="Admin sections" data-tabs>
-          <button data-tab="alert" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Live Alert</button>
-          <button data-tab="news" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">News & Photos</button>
-          <button data-tab="policies" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Policies</button>
-          <button data-tab="admissions" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Admissions</button>
-          <button data-tab="admins" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Admins & Audit</button>
-          <button data-tab="submissions" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Submissions</button>
-        </nav>
+        <div role="tablist" class="mb-5 flex flex-wrap gap-2" aria-label="Admin sections" data-tabs>
+          <button type="button" role="tab" id="tab-alert" aria-controls="panel-alert" aria-selected="false" data-tab="alert" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Live Alert</button>
+          <button type="button" role="tab" id="tab-news" aria-controls="panel-news" aria-selected="false" data-tab="news" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">News & Photos</button>
+          <button type="button" role="tab" id="tab-policies" aria-controls="panel-policies" aria-selected="false" data-tab="policies" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Policies</button>
+          <button type="button" role="tab" id="tab-admissions" aria-controls="panel-admissions" aria-selected="false" data-tab="admissions" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Admissions</button>
+          <button type="button" role="tab" id="tab-admins" aria-controls="panel-admins" aria-selected="false" data-tab="admins" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Admins & Audit</button>
+          <button type="button" role="tab" id="tab-submissions" aria-controls="panel-submissions" aria-selected="false" data-tab="submissions" class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold">Submissions</button>
+        </div>
         <p data-flash class="mb-4 hidden rounded-lg p-3 text-sm font-semibold" role="status"></p>
-        <div data-panel="alert" class="hidden"></div>
-        <div data-panel="news" class="hidden"></div>
-        <div data-panel="policies" class="hidden"></div>
-        <div data-panel="admissions" class="hidden"></div>
-        <div data-panel="admins" class="hidden"></div>
-        <div data-panel="submissions" class="hidden"></div>
+        <div role="tabpanel" id="panel-alert" aria-labelledby="tab-alert" data-panel="alert" class="hidden"></div>
+        <div role="tabpanel" id="panel-news" aria-labelledby="tab-news" data-panel="news" class="hidden"></div>
+        <div role="tabpanel" id="panel-policies" aria-labelledby="tab-policies" data-panel="policies" class="hidden"></div>
+        <div role="tabpanel" id="panel-admissions" aria-labelledby="tab-admissions" data-panel="admissions" class="hidden"></div>
+        <div role="tabpanel" id="panel-admins" aria-labelledby="tab-admins" data-panel="admins" class="hidden"></div>
+        <div role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" data-panel="submissions" class="hidden"></div>
       </section>
     </main>
 
@@ -86,8 +99,14 @@ import '../styles/global.css';
             delete opts.json;
           }
           return fetch(path, opts).then(function (r) {
-            return r.json().catch(function () { return null; }).then(function (data) {
-              if (!r.ok) throw new Error((data && data.error) || ('Request failed (' + r.status + ')'));
+            var isJson = (r.headers.get('content-type') || '').indexOf('application/json') >= 0;
+            var parse = isJson ? r.json().catch(function () { return null; }) : Promise.resolve(null);
+            return parse.then(function (data) {
+              if (!r.ok) {
+                var err = new Error((data && data.error) || ('Request failed (' + r.status + ')'));
+                err.status = r.status;
+                throw err;
+              }
               return data;
             });
           });
@@ -144,7 +163,7 @@ import '../styles/global.css';
           $$('[data-tab]').forEach(function (b) {
             var active = b.dataset.tab === name;
             b.className = 'min-h-11 rounded-lg px-4 py-2 text-sm font-semibold ' + (active ? 'bg-[#0F4C3A] text-white' : 'bg-white text-[#0F4C3A] border-2 border-[#e9e1d2]');
-            b.setAttribute('aria-current', active ? 'page' : 'false');
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
           });
           $$('[data-panel]').forEach(function (p) { p.classList.toggle('hidden', p.dataset.panel !== name); });
           var panel = $('[data-panel="' + name + '"]');
@@ -442,9 +461,14 @@ import '../styles/global.css';
         });
         api('/admin/api/me').then(function (me) {
           enterDashboard(me.email);
-        }).catch(function () {
-          $('[data-who]').textContent = 'Not signed in';
-          $('[data-login]').classList.remove('hidden');
+        }).catch(function (err) {
+          if (err && err.status === 404) {
+            $('[data-who]').textContent = 'Static preview — backend not connected on this host';
+            $('[data-static-preview]').classList.remove('hidden');
+          } else {
+            $('[data-who]').textContent = 'Not signed in';
+            $('[data-login]').classList.remove('hidden');
+          }
         });
       })();
     </script>

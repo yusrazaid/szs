@@ -13,7 +13,14 @@ const classes = [
 ];
 ---
 
-<form data-application-form class="card grid gap-8 p-6 sm:p-8" novalidate>
+<form data-application-form class="card grid gap-8 p-6 sm:p-8" data-office-email={school.email} data-office-phone={school.phone.display} data-office-e164={school.phone.e164} novalidate>
+  <div class="hidden rounded-xl border border-gold-500 bg-gold-100 p-4 text-sm text-emerald-950" data-static-notice role="note">
+    Direct online submission is being connected — please contact the school office at{' '}
+    <a class="link-gold font-semibold" href={`mailto:${school.email}`}>{school.email}</a> or{' '}
+    <a class="link-gold font-semibold" href={`tel:${school.phone.e164}`}>{school.phone.display}</a>
+    to request or submit an application, or complete the fields below to prepare an enquiry email to the office.
+  </div>
+
   <div class="hidden rounded-xl border border-urgent-700 bg-urgent-50 p-4" data-error-summary role="alert" tabindex="-1">
     <p class="font-bold text-urgent-700">Please fix the following before submitting:</p>
     <ul class="mt-2 list-inside list-disc text-sm text-urgent-700" data-error-list></ul>
@@ -22,11 +29,11 @@ const classes = [
   <fieldset class="grid gap-4">
     <legend class="font-display text-xl font-semibold text-emerald-950">1 · Pathway & academic year</legend>
     <div class="flex flex-wrap gap-4" role="radiogroup" aria-label="Application pathway">
-      <label class="flex min-h-12 items-center gap-2 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-4 py-2 font-semibold text-emerald-950">
+      <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700 transition-colors has-[:checked]:border-emerald-900 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-950">
         <input type="radio" name="pathway" value="primary" checked class="h-5 w-5 accent-emerald-900" />
         Primary School
       </label>
-      <label class="flex min-h-12 items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700">
+      <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700 transition-colors has-[:checked]:border-emerald-900 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-950">
         <input type="radio" name="pathway" value="secondary" class="h-5 w-5 accent-emerald-900" />
         Secondary School
       </label>
@@ -195,7 +202,9 @@ const classes = [
     <div class="hidden" data-medical-details>
       <label for="app-medical" class="mb-1 block text-sm font-semibold text-ink-900">Medical details</label>
       <textarea id="app-medical" name="medicalDetails" rows="3"
-        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"></textarea>
+        class="w-full rounded-lg border-2 border-cream-200 bg-white p-3 focus:border-emerald-700"
+        aria-describedby="err-medicalDetails"></textarea>
+      <p id="err-medicalDetails" class="mt-1 hidden text-sm font-semibold text-urgent-700" data-error-for="medicalDetails"></p>
       <p class="mt-1 text-sm text-ink-500">
         Health information is special-category data (GDPR Art. 9): it is stored securely, used only
         for your child's care, and never published.
@@ -264,8 +273,8 @@ const classes = [
 
   <div>
     <div data-turnstile-container></div>
-    <p class="mt-2 text-xs text-ink-500" data-turnstile-note>
-      Spam protection (Cloudflare Turnstile) loads on the live site.
+    <p class="mt-2 hidden text-xs text-ink-500" data-turnstile-note>
+      Spam protection (Cloudflare Turnstile) is active.
     </p>
   </div>
 
@@ -273,7 +282,7 @@ const classes = [
     <button type="submit" class="btn-primary" data-submit>Submit application</button>
     <p class="text-sm text-ink-500">The office replies during school hours.</p>
   </div>
-  <p class="hidden rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-900" data-form-status role="status"></p>
+  <div class="hidden rounded-xl border border-gold-500 bg-gold-100 p-4 text-sm font-semibold text-emerald-950" data-form-status role="alert"></div>
 </form>
 
 <div class="card hidden p-8 text-center" data-success-panel role="status" tabindex="-1">
@@ -298,9 +307,14 @@ const classes = [
     const secondaryNote = form.querySelector<HTMLElement>('[data-secondary-note]')!;
     const medicalToggle = form.querySelector<HTMLInputElement>('[data-medical-toggle]')!;
     const medicalDetails = form.querySelector<HTMLElement>('[data-medical-details]')!;
+    const staticNotice = form.querySelector<HTMLElement>('[data-static-notice]');
+    const officeEmail = form.dataset.officeEmail || 'info@szainabschool.com';
+    const officePhone = form.dataset.officePhone || '086 881 2894';
+    const officeE164 = form.dataset.officeE164 || '+353868812894';
 
     medicalToggle.addEventListener('change', () => {
       medicalDetails.classList.toggle('hidden', !medicalToggle.checked);
+      if (!medicalToggle.checked) setError('medicalDetails', null);
     });
     form.querySelectorAll<HTMLInputElement>('input[name="pathway"]').forEach((r) =>
       r.addEventListener('change', () => {
@@ -308,13 +322,40 @@ const classes = [
       })
     );
 
+    function selectPathway(value: string) {
+      if (value !== 'primary' && value !== 'secondary') return;
+      const radio = form.querySelector<HTMLInputElement>(`input[name="pathway"][value="${value}"]`);
+      if (radio) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change'));
+      }
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-select-pathway]').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const val = trigger.dataset.selectPathway;
+        if (val) selectPathway(val);
+      });
+    });
+
+    if (location.hash === '#secondary') selectPathway('secondary');
+    else if (location.hash === '#primary') selectPathway('primary');
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#secondary') selectPathway('secondary');
+      else if (location.hash === '#primary') selectPathway('primary');
+    });
+
     // Turnstile: site key arrives at runtime via /api/config (never baked into the static build).
-    fetch('/api/config')
-      .then((r) => (r.ok ? r.json() : null))
+    fetch('/api/config', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((cfg: any) => {
+        if (!cfg) {
+          staticNotice?.classList.remove('hidden');
+          return;
+        }
         const yearEl = form.querySelector('[data-year]');
-        if (yearEl && cfg?.admissionsYear) yearEl.textContent = String(cfg.admissionsYear);
-        if (!cfg?.turnstileSiteKey) return;
+        if (yearEl && cfg.admissionsYear) yearEl.textContent = String(cfg.admissionsYear);
+        if (!cfg.turnstileSiteKey) return;
         const container = form.querySelector<HTMLElement>('[data-turnstile-container]')!;
         const note = form.querySelector<HTMLElement>('[data-turnstile-note]')!;
         const s = document.createElement('script');
@@ -322,11 +363,13 @@ const classes = [
         s.async = true;
         s.onload = () => {
           (window as any).turnstile?.render(container, { sitekey: cfg.turnstileSiteKey });
-          note.classList.add('hidden');
+          note.classList.remove('hidden');
         };
         document.head.appendChild(s);
       })
-      .catch(() => {});
+      .catch(() => {
+        staticNotice?.classList.remove('hidden');
+      });
 
     function setError(name: string, msg: string | null) {
       const p = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
@@ -376,9 +419,71 @@ const classes = [
         else setError(name, null);
       });
       if (medicalToggle.checked && !String(fd.get('medicalDetails') || '').trim()) {
-        errors.push('Medical details are empty — untick the share box or add details.');
+        const msg = 'Medical details are empty — untick the share box or add details.';
+        setError('medicalDetails', msg);
+        errors.push(msg);
+      } else {
+        setError('medicalDetails', null);
       }
       return errors;
+    }
+
+    function renderMailtoFallback(payload: any) {
+      // GDPR Art. 9 safeguard: NEVER include special-category medical details in unencrypted mailto URLs.
+      const subject = `Admissions application enquiry (${payload.pathway}): ${payload.student.name}`;
+      const lines = [
+        `Pathway: ${payload.pathway}`,
+        `Academic year: ${payload.academicYear}`,
+        `Student name: ${payload.student.name}`,
+        `Date of birth: ${payload.student.dob}`,
+        `Gender: ${payload.student.gender}`,
+        `Class applying for: ${payload.student.classApplyingFor}`,
+        '',
+        `Parent/Guardian 1: ${payload.parents[0].name} (${payload.parents[0].relationship})`,
+        `Email: ${payload.parents[0].email}`,
+        `Phone: ${payload.parents[0].phone}`,
+        ...(payload.parents[0].occupation ? [`Occupation: ${payload.parents[0].occupation}`] : []),
+        ...(payload.parents[0].nationality ? [`Nationality: ${payload.parents[0].nationality}`] : []),
+        ...(payload.parents[1]
+          ? [
+              '',
+              `Parent/Guardian 2: ${payload.parents[1].name} (${payload.parents[1].relationship || 'parent/guardian'})`,
+              ...(payload.parents[1].email ? [`Email: ${payload.parents[1].email}`] : []),
+              ...(payload.parents[1].phone ? [`Phone: ${payload.parents[1].phone}`] : []),
+            ]
+          : []),
+        '',
+        `Home address: ${payload.address}`,
+        ...(payload.homeLanguages ? [`Home languages: ${payload.homeLanguages}`] : []),
+        ...(payload.previousEducation ? [`Previous education: ${payload.previousEducation}`] : []),
+        `Emergency contacts: ${payload.emergencyContacts}`,
+        `Medical details: ${medicalToggle.checked ? 'Omitted from email for privacy — please discuss privately with the office' : 'Not shared at this stage'}`,
+        `Photo consent: ${payload.consent.photoPolicy}`,
+        `Declaration signed: ${payload.declaration.fullName}`,
+      ];
+      const href = `mailto:${officeEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+
+      status.replaceChildren();
+      const lead = document.createElement('p');
+      lead.textContent = 'Direct online submissions are not active on this preview host. Send your application enquiry directly to the office (special-category medical notes are omitted from email for privacy):';
+      status.appendChild(lead);
+
+      const actions = document.createElement('div');
+      actions.className = 'mt-3 flex flex-wrap items-center gap-3';
+      const mailLink = document.createElement('a');
+      mailLink.href = href;
+      mailLink.className = 'btn-primary text-sm';
+      mailLink.textContent = `Open pre-filled email to ${officeEmail}`;
+      actions.appendChild(mailLink);
+
+      const telLink = document.createElement('a');
+      telLink.href = `tel:${officeE164}`;
+      telLink.className = 'btn-secondary text-sm';
+      telLink.textContent = `Call ${officePhone}`;
+      actions.appendChild(telLink);
+
+      status.appendChild(actions);
+      status.classList.remove('hidden');
     }
 
     form.addEventListener('submit', async (e) => {
@@ -425,7 +530,12 @@ const classes = [
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-        const data = (await res.json().catch(() => null)) as any;
+        if (res.status === 404 || res.status === 405) {
+          renderMailtoFallback(payload);
+          return;
+        }
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? ((await res.json().catch(() => null)) as any) : null;
         if (res.ok && data?.ok) {
           form.classList.add('hidden');
           successPanel.classList.remove('hidden');
@@ -440,9 +550,7 @@ const classes = [
           (window as any).turnstile?.reset();
         }
       } catch {
-        status.textContent =
-          'Could not reach the submissions service. Please email info@szainabschool.com or call 086 881 2894 (school hours) — the office will take your application directly.';
-        status.classList.remove('hidden');
+        renderMailtoFallback(payload);
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Submit application';

@@ -28,27 +28,26 @@ npm run build     # static site → dist/
 
 ---
 
-## Hosting status (2026-12-12) — interim free hosting: GitHub Pages
+## Hosting status — Vercel static frontend (matching `shuhadafoundation.com`)
 
 - **Legacy Weebly site: untouched**, live at `szainabschool.weebly.com`. Nothing in this project modifies it.
-- **New site: deployed free to GitHub Pages** — repo `zaidabbasi/zaidabbasi.github.io`, preview at `https://zaidabbasi.github.io`, built from this repo's `dist/`. Redeploy any time: `bash scripts/deploy-github-pages.sh`.
-- **szainabschool.com today:** Google Domains DNS; apex A records point at Squarespace, which 302-redirects to the Weebly site; **Google Workspace email (MX + SPF) is live on the domain — preserve it**.
-- The static host serves all 20 pages. The WhatsApp/admin **backend requires Cloudflare Pages Functions** (sections 1–8 below); until then, forms show an honest fallback directing families to the office email/phone.
+- **New site on Vercel:** deployed as project `szs` under the `zaidabbasi-6309` team (same account/team as `shuhadafoundation.com`), configured by `vercel.json` (security headers, 29 × 301 legacy redirects, static `.ics` calendar exports + rewrites, and `X-Robots-Tag: noindex, nofollow` on `/admin/`).
+- **szainabschool.com today:** Google Cloud DNS (`ns-cloud-b1..b4.googledomains.com.`); apex `A` records currently point at Squarespace, which 302-redirects to the Weebly site; **Google Workspace email (`aspmx.l.google.com` MX + SPF) is live on the domain — preserve it**.
+- The static host serves all 20 HTML pages plus `.ics` calendar downloads. Forms show an upfront notice and a pre-filled `mailto:` / phone fallback (omitting special-category medical details for GDPR safety). The WhatsApp/admin **backend requires Cloudflare Pages Functions** (sections 1–8 below).
 
-### DNS cutover to GitHub Pages (at Google Domains / Squarespace Domains)
+### DNS cutover to Vercel (at Google Cloud DNS)
 
-1. **Do NOT touch:** MX records (`aspmx.l.google.com` + alts), SPF TXT (`v=spf1 include:_spf.google.com ~all`), any DKIM (`google._domainkey`) or DMARC (`_dmarc`) records. Email must keep working.
-2. **Replace** the four apex A records (`198.185.159.144`, `198.185.159.145`, `198.49.23.144`, `198.49.23.145` — Squarespace) with GitHub Pages:
-   `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-3. **Add** `www` CNAME → `zaidabbasi.github.io`.
-4. GitHub repo → **Settings → Pages → Custom domain**: `szainabschool.com` → Save (writes the CNAME file), wait for the DNS check to pass, then tick **Enforce HTTPS**.
-5. Verify: `curl -I https://szainabschool.com` → 200 from GitHub; send/receive a test email to confirm Workspace is intact.
+1. **Do NOT touch:** all 5 Google Workspace `MX` records (`aspmx.l.google.com`, `alt1..alt4`), `TXT` SPF (`v=spf1 include:_spf.google.com ~all`), any DKIM (`google._domainkey`) or DMARC (`_dmarc`) records. Email must keep working.
+2. In Vercel → project `szs` → **Settings → Domains**, add `szainabschool.com` and `www.szainabschool.com`, and verify the exact records Vercel displays.
+3. **Replace** the four Squarespace apex `A` records (`198.185.159.144`, `198.185.159.145`, `198.49.23.144`, `198.49.23.145`) with Vercel's apex `A` record (`76.76.21.21`, or the project-specific IP shown in Vercel's Domains tab).
+4. **Add** `www` `CNAME` → `cname.vercel-dns.com.` (or the project-specific target shown in Vercel's Domains tab).
+5. Verify once DNS propagates: `curl -I https://szainabschool.com` → `200` from `server: Vercel`; send/receive a test email to `info@szainabschool.com` to confirm Google Workspace is intact.
 
-> This replaces the current apex *redirect-to-Weebly*. The Weebly site itself remains live at `szainabschool.weebly.com`. Legacy `.html` paths are handled by `public/404.html` (client-side redirect map) on GitHub Pages, and by `_redirects` (301) once on Cloudflare.
+### Later: move to Cloudflare Pages for the full backend (or keep GitHub Pages)
 
-### Later: move to Cloudflare Pages for the full backend
+Follow sections 1–8 below when a Cloudflare account/API token is available (free plan suffices). The same `dist/` builds there; `/functions` adds `/api/*`, the WhatsApp bot, D1/R2, and `/admin`. At that point the DNS `A`/`CNAME` records switch from Vercel to the Cloudflare Pages target (section 4), again preserving all email records.
 
-Follow sections 1–8 below when a Cloudflare account/API token is available (free plan suffices). The same `dist/` builds there; Functions add `/api/*`, WhatsApp, and `/admin`. At that point the DNS A/CNAME records switch from GitHub Pages to the Pages target (section 4), again preserving all email records.
+> Interim GitHub Pages backup script remains available in `scripts/deploy-github-pages.sh` (`zaidabbasi/zaidabbasi.github.io`), with legacy `.html` redirects handled by `public/404.html` on GitHub Pages, `vercel.json` (301) on Vercel, and `public/_redirects` (301) on Cloudflare Pages.
 
 ---
 

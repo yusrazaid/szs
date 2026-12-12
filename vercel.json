@@ -1,0 +1,75 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "trailingSlash": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" }
+      ]
+    },
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/_astro/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/calendar.ics",
+      "has": [
+        { "type": "query", "key": "event", "value": "(?<id>[a-z0-9-]+)" }
+      ],
+      "destination": "/calendar/:id.ics"
+    },
+    {
+      "source": "/api/calendar.ics",
+      "destination": "/calendar.ics"
+    }
+  ],
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "statusCode": 301 },
+    { "source": "/about.html", "destination": "/about/", "statusCode": 301 },
+    { "source": "/ethos-statement.html", "destination": "/about/#ethos", "statusCode": 301 },
+    { "source": "/staff--curriculum.html", "destination": "/about/#curriculum", "statusCode": 301 },
+    { "source": "/saftey-certifications.html", "destination": "/policies/safety-certifications/", "statusCode": 301 },
+    { "source": "/safety-certifications.html", "destination": "/policies/safety-certifications/", "statusCode": 301 },
+    { "source": "/application.html", "destination": "/admissions/", "statusCode": 301 },
+    { "source": "/primary_application.html", "destination": "/admissions/#primary", "statusCode": 301 },
+    { "source": "/secondary_application.html", "destination": "/admissions/#secondary", "statusCode": 301 },
+    { "source": "/policies.html", "destination": "/policies/", "statusCode": 301 },
+    { "source": "/child-protection.html", "destination": "/policies/child-protection/", "statusCode": 301 },
+    { "source": "/anti-bullying-policy.html", "destination": "/policies/anti-bullying/", "statusCode": 301 },
+    { "source": "/administration-of-medicines-policy.html", "destination": "/policies/administration-of-medicines/", "statusCode": 301 },
+    { "source": "/attendance-and-absence-policy.html", "destination": "/policies/attendance-and-absence/", "statusCode": 301 },
+    { "source": "/healthy-eating-policy.html", "destination": "/policies/healthy-eating/", "statusCode": 301 },
+    { "source": "/code-of-behaviour.html", "destination": "/policies/code-of-behaviour/", "statusCode": 301 },
+    { "source": "/code-of-conduct-for-parents.html", "destination": "/policies/code-of-conduct-for-parents/", "statusCode": 301 },
+    { "source": "/complaint-procedure.html", "destination": "/policies/complaint-procedure/", "statusCode": 301 },
+    { "source": "/school-uniform.html", "destination": "/policies/school-uniform/", "statusCode": 301 },
+    { "source": "/car-parking.html", "destination": "/policies/car-parking/", "statusCode": 301 },
+    { "source": "/school-calendar.html", "destination": "/calendar-news/#calendar", "statusCode": 301 },
+    { "source": "/blog--news.html", "destination": "/calendar-news/", "statusCode": 301 },
+    { "source": "/announcements.html", "destination": "/calendar-news/", "statusCode": 301 },
+    { "source": "/events--pictures.html", "destination": "/calendar-news/#events", "statusCode": 301 },
+    { "source": "/100-days-of-school.html", "destination": "/calendar-news/", "statusCode": 301 },
+    { "source": "/google-doodle.html", "destination": "/calendar-news/", "statusCode": 301 },
+    { "source": "/links.html", "destination": "/", "statusCode": 301 },
+    { "source": "/feedback.html", "destination": "/contact/#feedback", "statusCode": 301 },
+    { "source": "/contact--location.html", "destination": "/contact/", "statusCode": 301 }
+  ]
+}

@@ -14,24 +14,29 @@
  */
 import type { Env } from '../../_lib/env';
 import { isAllowedPhone, normalizePhone } from '../../_lib/env';
-import { json, error } from '../../_lib/http';
+import { json, error, safeEqual } from '../../_lib/http';
 import { verifyWebhookSignature, extractMessages, sendText, downloadMedia, maskPhone } from '../../_lib/whatsapp';
 import { parseCommand, HELP_TEXT, CONFIRM_PROMPT, PHOTO_CONSENT_REMINDER } from '../../_lib/commands';
 import { formatDraft, classifyIntent } from '../../_lib/llm';
-import { stripImageMetadata } from '../../_lib/exif';
-import { createDraft, latestPendingDraft, publishDraft, undoLast, statusText, previewText, supersedeLastPublish } from '../../_lib/publish';
+import { detectImageMime, stripImageMetadata } from '../../_lib/exif';
+import { createDraft, latestPendingDraft, publishDraft, undoLast, statusText, previewText, supersedeLastPublish, cleanupDraftMedia } from '../../_lib/publish';
 import { audit, slugify, randomId } from '../../_lib/db';
 import { rateLimit } from '../../_lib/ratelimit';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_UPLOAD = 8 * 1024 * 1024;
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
 
 export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
   const url = new URL(request.url);
   const mode = url.searchParams.get('hub.mode');
   const token = url.searchParams.get('hub.verify_token');
   const challenge = url.searchParams.get('hub.challenge');
-  if (mode === 'subscribe' && token && token === env.WHATSAPP_VERIFY_TOKEN && challenge) {
+  if (mode === 'subscribe' && token && env.WHATSAPP_VERIFY_TOKEN && safeEqual(token, env.WHATSAPP_VERIFY_TOKEN) && challenge) {
     return new Response(challenge, { status: 200, headers: { 'Content-Type': 'text/plain' } });
   }
   return error('Verification failed', 403);
@@ -186,6 +191,7 @@ async function handleMessage(env: Env, msg: { from: string; type: string; text?:
     case 'cancel': {
       const draft = await latestPendingDraft(env, actor);
       if (draft) {
+        await cleanupDraftMedia(env, draft);
         await env.DB.prepare(`UPDATE drafts SET status = 'cancelled' WHERE id = ?`).bind(draft.id).run();
         await audit(env, actor, 'whatsapp', 'draft.cancel', { draftId: draft.id });
         await sendText(env, msg.from, '🗑️ Draft discarded. Nothing was published.');
@@ -271,7 +277,7 @@ async function handleMedia(env: Env, msg: { from: string; mediaId?: string; medi
     await sendText(env, msg.from, 'Could not download that attachment from WhatsApp. Please try again.');
     return;
   }
-  const { bytes, contentType } = downloaded;
+  const { bytes } = downloaded;
   if (bytes.byteLength > MAX_UPLOAD) {
     await sendText(env, msg.from, 'That file is larger than 8 MB — please send a smaller version.');
     return;
@@ -279,19 +285,25 @@ async function handleMedia(env: Env, msg: { from: string; mediaId?: string; medi
 
   const cmd = caption ? parseCommand(caption) : { kind: 'unknown' as const };
 
-  // PDF → policy flow
-  if (contentType.includes('pdf') || bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+  // PDF → policy flow (require %PDF magic bytes, never trust content-type header alone)
+  if (bytes.length > 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
     const draft = cmd.kind === 'policy' ? null : await latestPendingDraft(env, actor);
-    const name = cmd.kind === 'policy' ? cmd.body : draft?.kind === 'policy' ? JSON.parse(draft.payload).name : null;
+    const existingPayload = draft?.kind === 'policy' ? JSON.parse(draft.payload) : null;
+    const name = cmd.kind === 'policy' ? cmd.body : existingPayload?.name || null;
     if (!name) {
       await sendText(env, msg.from, 'Send the PDF with a caption like POLICY: Anti-Bullying Policy (or start a POLICY: draft first).');
       return;
     }
     const key = `drafts/${randomId()}.pdf`;
     await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: 'application/pdf' } });
-    const payload = { name, slug: slugify(name), pdfKey: key };
-    if (draft && draft.kind === 'policy') {
-      await env.DB.prepare('UPDATE drafts SET payload = ? WHERE id = ?').bind(JSON.stringify({ ...JSON.parse(draft.payload), pdfKey: key }), draft.id).run();
+    const payload = { name, slug: slugify(name), pdfKey: key, verified: false };
+    if (draft && draft.kind === 'policy' && existingPayload) {
+      if (typeof existingPayload.pdfKey === 'string' && existingPayload.pdfKey.startsWith('drafts/')) {
+        await env.MEDIA.delete(existingPayload.pdfKey);
+      }
+      await env.DB.prepare('UPDATE drafts SET payload = ? WHERE id = ?')
+        .bind(JSON.stringify({ ...existingPayload, pdfKey: key, verified: false }), draft.id)
+        .run();
     } else {
       await createDraft(env, actor, 'policy', payload);
     }
@@ -300,21 +312,34 @@ async function handleMedia(env: Env, msg: { from: string; mediaId?: string; medi
     return;
   }
 
-  // Image → news flow (EXIF/GPS stripped BEFORE storage)
-  if (!IMAGE_TYPES.some((t) => contentType.includes(t.split('/')[1]))) {
-    await sendText(env, msg.from, 'Only photos (JPEG/PNG/WebP) and policy PDFs are supported.');
+  // Image → news flow (magic-byte verified + EXIF/GPS stripped BEFORE storage)
+  const mime = detectImageMime(bytes);
+  if (!mime) {
+    await sendText(env, msg.from, 'Only photos (JPEG/PNG/WebP/GIF) and policy PDFs are supported.');
     return;
   }
-  const stripped = stripImageMetadata(bytes, contentType);
+  let draft = await latestPendingDraft(env, actor);
+  if (cmd.kind !== 'news' && (!draft || draft.kind !== 'news')) {
+    await sendText(env, msg.from, 'Start a news draft first: send NEWS: <text>, then attach photos. ' + PHOTO_CONSENT_REMINDER);
+    return;
+  }
+  if (cmd.kind !== 'news' && draft && draft.kind === 'news') {
+    const existing = JSON.parse(draft.payload);
+    if (Array.isArray(existing.images) && existing.images.length >= 6) {
+      await sendText(env, msg.from, 'Maximum 6 photos per news post — reply PUBLISH or CANCEL.');
+      return;
+    }
+  }
+
+  const stripped = stripImageMetadata(bytes, mime);
   if (!stripped) {
     await sendText(env, msg.from, 'That photo could not be verified as metadata-free, so it was rejected for privacy. Please send a different version (e.g. re-save or screenshot it).');
     return;
   }
-  const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+  const ext = EXT_BY_MIME[mime] || 'jpg';
   const key = `drafts/${randomId()}.${ext}`;
-  await env.MEDIA.put(key, stripped, { httpMetadata: { contentType } });
+  await env.MEDIA.put(key, stripped, { httpMetadata: { contentType: mime } });
 
-  let draft = await latestPendingDraft(env, actor);
   if (cmd.kind === 'news') {
     const formatted = await formatDraft(env, cmd.body || 'School update');
     const payload = {
@@ -329,9 +354,6 @@ async function handleMedia(env: Env, msg: { from: string; mediaId?: string; medi
     const payload = JSON.parse(draft.payload);
     payload.images = [...(payload.images || []), { key, alt: caption.slice(0, 120) || 'School photo' }].slice(0, 6);
     await env.DB.prepare('UPDATE drafts SET payload = ? WHERE id = ?').bind(JSON.stringify(payload), draft.id).run();
-  } else {
-    await sendText(env, msg.from, 'Start a news draft first: send NEWS: <text>, then attach photos. ' + PHOTO_CONSENT_REMINDER);
-    return;
   }
 
   await audit(env, actor, 'whatsapp', 'draft.news.photo', { key });

@@ -17,13 +17,24 @@
 const EXIF_SIG = 'Exif\0\0';
 const XMP_SIG = 'http://ns.adobe.com/xap/1.0/';
 
-export function stripImageMetadata(bytes: Uint8Array, contentType: string): Uint8Array | null {
-  const ct = contentType.toLowerCase();
+export type SupportedImageMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+
+export function detectImageMime(b: Uint8Array): SupportedImageMime | null {
+  if (looksLikeJpeg(b)) return 'image/jpeg';
+  if (looksLikePng(b)) return 'image/png';
+  if (looksLikeWebp(b)) return 'image/webp';
+  if (looksLikeGif(b)) return 'image/gif';
+  return null;
+}
+
+export function stripImageMetadata(bytes: Uint8Array, _contentType = ''): Uint8Array | null {
+  const mime = detectImageMime(bytes);
   let out: Uint8Array | null;
-  if (ct.includes('jpeg') || ct.includes('jpg') || looksLikeJpeg(bytes)) out = stripJpeg(bytes);
-  else if (ct.includes('png') || looksLikePng(bytes)) out = stripPng(bytes);
-  else if (ct.includes('webp') || looksLikeWebp(bytes)) out = stripWebp(bytes);
-  else return bytes; // non-image (PDFs handled by policy review, not stripping)
+  if (mime === 'image/jpeg') out = stripJpeg(bytes);
+  else if (mime === 'image/png') out = stripPng(bytes);
+  else if (mime === 'image/webp') out = stripWebp(bytes);
+  else if (mime === 'image/gif') out = stripGif(bytes);
+  else return null; // fail closed on non-image or unknown/polyglot payloads
   if (!out) return null;
   // Belt-and-braces: reject if any known metadata signature survived.
   if (containsMetadataSignature(out)) return null;
@@ -36,16 +47,27 @@ function containsMetadataSignature(bytes: Uint8Array): boolean {
 }
 
 function looksLikeJpeg(b: Uint8Array): boolean {
-  return b.length > 3 && b[0] === 0xff && b[1] === 0xd8;
+  return b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 }
 function looksLikePng(b: Uint8Array): boolean {
-  return b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  return (
+    b.length > 8 &&
+    b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+    b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a
+  );
 }
 function looksLikeWebp(b: Uint8Array): boolean {
   return (
     b.length > 12 &&
     b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && // RIFF
     b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50   // WEBP
+  );
+}
+function looksLikeGif(b: Uint8Array): boolean {
+  return (
+    b.length >= 14 &&
+    b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38 && // GIF8
+    (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61                    // 7a | 9a
   );
 }
 
@@ -164,5 +186,81 @@ export function stripWebp(bytes: Uint8Array): Uint8Array | null {
   new DataView(out.buffer).setUint32(4, 4 + payloadLen, true);
   let off = 12;
   for (const c of chunks) { out.set(c, off); off += c.length; }
+  return out;
+}
+
+/**
+ * GIF87a/89a: drop Comment Extensions (0xFE) and Application Extensions (0xFF)
+ * such as XMP DataXMP, keeping NETSCAPE2.0 / ANIMEXTS1.0 loop control.
+ * Fails closed (null) on truncated/malformed blocks or missing 0x3B trailer.
+ */
+export function stripGif(bytes: Uint8Array): Uint8Array | null {
+  if (!looksLikeGif(bytes)) return null;
+  const parts: Uint8Array[] = [];
+  let i = 13; // 6-byte header + 7-byte Logical Screen Descriptor
+  if ((bytes[10] & 0x80) !== 0) {
+    i += 3 * (1 << ((bytes[10] & 0x07) + 1));
+  }
+  if (i > bytes.length) return null;
+  parts.push(bytes.subarray(0, i));
+
+  let sawTrailer = false;
+  while (i < bytes.length) {
+    const sep = bytes[i];
+    if (sep === 0x3b) {
+      parts.push(bytes.subarray(i, i + 1));
+      sawTrailer = true;
+      break;
+    }
+    if (sep === 0x2c) {
+      // Image Descriptor (10 bytes) + optional LCT + LZW min code size (1 byte) + sub-blocks
+      if (i + 10 > bytes.length) return null;
+      let pos = i + 10;
+      if ((bytes[i + 9] & 0x80) !== 0) {
+        pos += 3 * (1 << ((bytes[i + 9] & 0x07) + 1));
+      }
+      if (pos + 1 > bytes.length) return null;
+      pos += 1; // LZW minimum code size
+      let terminated = false;
+      while (pos < bytes.length) {
+        const len = bytes[pos++];
+        if (len === 0) { terminated = true; break; }
+        if (pos + len > bytes.length) return null;
+        pos += len;
+      }
+      if (!terminated) return null;
+      parts.push(bytes.subarray(i, pos));
+      i = pos;
+      continue;
+    }
+    if (sep === 0x21) {
+      if (i + 3 > bytes.length) return null;
+      const label = bytes[i + 1];
+      let pos = i + 2;
+      let terminated = false;
+      while (pos < bytes.length) {
+        const len = bytes[pos++];
+        if (len === 0) { terminated = true; break; }
+        if (pos + len > bytes.length) return null;
+        pos += len;
+      }
+      if (!terminated) return null;
+      let keep = label === 0xf9 || label === 0x01;
+      if (label === 0xff && bytes[i + 2] === 11 && i + 14 <= pos) {
+        const appId = String.fromCharCode(...bytes.subarray(i + 3, i + 14));
+        if (appId === 'NETSCAPE2.0' || appId === 'ANIMEXTS1.0') keep = true;
+      }
+      if (keep) parts.push(bytes.subarray(i, pos));
+      i = pos;
+      continue;
+    }
+    return null;
+  }
+
+  if (!sawTrailer) return null;
+  const totalLen = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(totalLen);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
   return out;
 }

@@ -10,12 +10,12 @@ const { kicker, title, level = 'h2', id, center = false } = Astro.props;
 const Tag = level;
 ---
 
-<div class:list={['mb-8', center && 'text-center']} id={id}>
+<div class:list={['mb-8', center && 'text-center']}>
   {
     kicker && (
       <p class="mb-2 text-sm font-bold uppercase tracking-widest text-gold-600">{kicker}</p>
     )
   }
-  <Tag class="text-3xl font-semibold sm:text-4xl">{title}</Tag>
+  <Tag id={id} class="text-3xl font-semibold sm:text-4xl">{title}</Tag>
   <div class:list={['mt-4 h-1 w-16 rounded bg-gold-500', center && 'mx-auto']} aria-hidden="true"></div>
 </div>

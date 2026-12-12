@@ -121,6 +121,13 @@ describe('parseExpiry', () => {
     const { expiresAt } = parseExpiry('Notice until 5pm today', NOW);
     expect(expiresAt).toBe('2026-12-09T17:00:00.000Z');
   });
+
+  it('resolves tomorrow relative to Europe/Dublin calendar date near midnight IST', () => {
+    // 2027-07-07T23:30:00Z is Thursday 2027-07-08 00:30 in Europe/Dublin (IST)
+    const lateNightUtc = new Date('2027-07-07T23:30:00Z');
+    const { expiresAt } = parseExpiry('Closed until tomorrow 9am', lateNightUtc);
+    expect(expiresAt).toBe('2027-07-09T08:00:00.000Z');
+  });
 });
 
 describe('verify-policy command', () => {
@@ -136,5 +143,10 @@ describe('localDublinToUtc', () => {
   });
   it('summer = IST (+1)', () => {
     expect(localDublinToUtc('2027-07-09', 17, 0).toISOString()).toBe('2027-07-09T16:00:00.000Z');
+  });
+  it('handles March spring-forward DST boundary at 01:00 UTC', () => {
+    // 2027-03-28: clocks jump 01:00 GMT -> 02:00 IST
+    expect(localDublinToUtc('2027-03-28', 0, 30).toISOString()).toBe('2027-03-28T00:30:00.000Z');
+    expect(localDublinToUtc('2027-03-28', 2, 30).toISOString()).toBe('2027-03-28T01:30:00.000Z');
   });
 });

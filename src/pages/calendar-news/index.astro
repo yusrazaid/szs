@@ -25,7 +25,7 @@ import seed from '../../data/term-dates.json';
   <section class="container-page mt-12" id="calendar" aria-labelledby="calendar-h">
     <SectionHeading kicker={`${seed.academicYear} school year`} title="Term Dates & Events" id="calendar-h" />
     <div class="mb-6 flex flex-wrap gap-3 no-print">
-      <a href="/api/calendar.ics" class="btn-primary text-sm" download>
+      <a href="/calendar.ics" class="btn-primary text-sm" download="szs-school-calendar.ics">
         Download full year (.ics)
       </a>
       <button type="button" class="btn-secondary text-sm" data-print-calendar>

@@ -7,11 +7,16 @@ import type { Env } from '../../_lib/env';
 import { requireAdmin, csrfOk } from '../../_lib/auth';
 import { json, error } from '../../_lib/http';
 import { audit, randomId, slugify } from '../../_lib/db';
-import { stripImageMetadata } from '../../_lib/exif';
+import { detectImageMime, stripImageMetadata } from '../../_lib/exif';
 import { moveR2 } from '../../_lib/publish';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_UPLOAD = 8 * 1024 * 1024;
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
 
 export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
   const admin = await requireAdmin(request, env);
@@ -68,9 +73,27 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
         await env.DB.prepare('UPDATE news_items SET image_key = ? WHERE id = ?').bind(draftKey, id).run();
       }
       await env.DB.prepare('UPDATE news_items SET published = 0 WHERE id = ?').bind(id).run();
+      await env.DB.prepare(
+        `UPDATE audit_log SET detail = json_set(detail, '$.undone', 1)
+         WHERE action = 'publish' AND detail IS NOT NULL
+           AND json_extract(detail, '$.undo.type') = 'news'
+           AND json_extract(detail, '$.undo.id') = ?
+           AND json_extract(detail, '$.undone') = 0`
+      )
+        .bind(id)
+        .run();
     } else if (body.action === 'delete') {
       if (item.image_key) await env.MEDIA.delete(item.image_key);
       await env.DB.prepare('DELETE FROM news_items WHERE id = ?').bind(id).run();
+      await env.DB.prepare(
+        `UPDATE audit_log SET detail = json_set(detail, '$.undone', 1)
+         WHERE action = 'publish' AND detail IS NOT NULL
+           AND json_extract(detail, '$.undo.type') = 'news'
+           AND json_extract(detail, '$.undo.id') = ?
+           AND json_extract(detail, '$.undone') = 0`
+      )
+        .bind(id)
+        .run();
     } else {
       return error('Unknown action', 400);
     }
@@ -93,17 +116,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   const file = form.get('image');
   if (file && typeof file === 'object' && 'arrayBuffer' in file) {
     const f = file as File;
-    if (!IMAGE_TYPES.includes(f.type)) return error('Photo must be JPEG, PNG, WebP or GIF', 400);
+    if (f.size === 0) return error('Uploaded photo is empty', 400);
     if (f.size > MAX_UPLOAD) return error('Photo must be under 8 MB', 400);
     if (publish && !consentConfirmed) {
       return error('Confirm parental photo consent before publishing photos.', 400);
     }
     const bytes = new Uint8Array(await f.arrayBuffer());
-    const stripped = stripImageMetadata(bytes, f.type);
+    const mime = detectImageMime(bytes);
+    if (!mime) return error('Photo must be JPEG, PNG, WebP or GIF', 400);
+    const stripped = stripImageMetadata(bytes, mime);
     if (!stripped) return error('Photo could not be verified as metadata-free — rejected for privacy. Re-save or screenshot it and try again.', 400);
-    const ext = f.type.includes('png') ? 'png' : f.type.includes('webp') ? 'webp' : f.type.includes('gif') ? 'gif' : 'jpg';
+    const ext = EXT_BY_MIME[mime] || 'jpg';
     imageKey = `${publish ? 'news' : 'drafts'}/${randomId()}.${ext}`;
-    await env.MEDIA.put(imageKey, stripped, { httpMetadata: { contentType: f.type } });
+    await env.MEDIA.put(imageKey, stripped, { httpMetadata: { contentType: mime } });
   }
 
   const slug = `${slugify(title)}-${randomId(3)}`;
@@ -113,6 +138,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   )
     .bind(slug, title, body, category, imageKey, imageAlt || title, publish ? 1 : 0, admin.email)
     .run();
-  await audit(env, admin.email, 'portal', 'news.create', { id: res.meta.last_row_id, publish, hasPhoto: !!imageKey });
-  return json({ ok: true, id: res.meta.last_row_id, slug });
+  const id = res.meta.last_row_id;
+  if (publish) {
+    await audit(env, admin.email, 'portal', 'publish', {
+      kind: 'news',
+      summary: `News post published: "${title}"`,
+      url: `${env.SITE_URL}/calendar-news/`,
+      undo: { type: 'news', id },
+      undone: false,
+    });
+  } else {
+    await audit(env, admin.email, 'portal', 'news.create', { id, publish, hasPhoto: !!imageKey });
+  }
+  return json({ ok: true, id, slug });
 };

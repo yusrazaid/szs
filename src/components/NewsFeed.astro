@@ -140,7 +140,7 @@ const { limit = 6, filters = false } = Astro.props;
     });
 
     fetch(`/api/news?limit=${limit}`, { headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((data: any) => {
         if (data && Array.isArray(data.items) && data.items.length) {
           items = data.items;

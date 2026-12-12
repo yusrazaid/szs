@@ -41,9 +41,19 @@ export function formatDateRange(start: string, end: string): string {
   return `${formatDate(start)} – ${formatDate(end)}`;
 }
 
-/** Events whose end date is today or later, soonest first. */
+/** Current yyyy-mm-dd in Europe/Dublin (never UTC, so late-evening IST doesn't jump a day). */
+export function dublinTodayIso(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Dublin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+/** Events whose end date is today or later (Europe/Dublin), soonest first. */
 export function upcoming(events: SchoolEvent[], today = new Date()): SchoolEvent[] {
-  const t = today.toISOString().slice(0, 10);
+  const t = dublinTodayIso(today);
   return events
     .filter((e) => e.end >= t)
     .sort((a, b) => a.start.localeCompare(b.start));

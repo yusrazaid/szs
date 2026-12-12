@@ -15,9 +15,39 @@ export interface DraftRow {
   created_at: string;
 }
 
+export async function cleanupDraftMedia(env: Env, draft: Pick<DraftRow, 'payload'>): Promise<void> {
+  try {
+    const payload = JSON.parse(draft.payload || '{}');
+    const keys: string[] = [];
+    if (typeof payload.pdfKey === 'string' && payload.pdfKey.startsWith('drafts/')) {
+      keys.push(payload.pdfKey);
+    }
+    if (Array.isArray(payload.images)) {
+      for (const img of payload.images) {
+        if (typeof img?.key === 'string' && img.key.startsWith('drafts/')) {
+          keys.push(img.key);
+        }
+      }
+    }
+    for (const key of keys) {
+      await env.MEDIA.delete(key);
+    }
+  } catch {
+    /* malformed payload must not block draft replacement/cancel */
+  }
+}
+
 export async function createDraft(env: Env, sender: string, kind: string, payload: unknown): Promise<string> {
   const id = randomId();
   // One pending draft per sender per kind keeps the flow unambiguous.
+  const stale = await env.DB.prepare(
+    `SELECT payload FROM drafts WHERE sender = ? AND kind = ? AND status = 'pending'`
+  )
+    .bind(sender, kind)
+    .all<{ payload: string }>();
+  for (const row of stale.results || []) {
+    await cleanupDraftMedia(env, row);
+  }
   await env.DB.prepare(
     `UPDATE drafts SET status = 'expired' WHERE sender = ? AND kind = ? AND status = 'pending'`
   )

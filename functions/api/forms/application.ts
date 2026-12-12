@@ -6,7 +6,7 @@
  */
 import type { Env } from '../../_lib/env';
 import { json, error, readJson, clientIpHash } from '../../_lib/http';
-import { nextReference, audit } from '../../_lib/db';
+import { audit, insertSubmission } from '../../_lib/db';
 import { rateLimit } from '../../_lib/ratelimit';
 import { sendEmail, verifyTurnstile } from '../../_lib/email';
 
@@ -81,12 +81,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     declaration: { fullName: String(body.declaration.fullName).trim().slice(0, 120), agreed: true },
   };
 
-  const reference = await nextReference(env, 'application');
-  await env.DB.prepare(
-    'INSERT INTO form_submissions (kind, reference, payload, ip_hash) VALUES (?, ?, ?, ?)'
-  )
-    .bind('application', reference, JSON.stringify(record), ipHash)
-    .run();
+  const reference = await insertSubmission(env, 'application', record, ipHash);
 
   // Notification only — child data never travels by email.
   await sendEmail(

@@ -39,49 +39,61 @@ const initial = upcoming(seed.events as SchoolEvent[]).slice(0, limit);
 
 <script>
   import seed from '../data/term-dates.json';
-  import { upcoming, formatDateRange, eventTypeLabels, eventTypeClasses } from '../lib/dates';
+  import { upcoming, formatDateRange, eventTypeLabels, eventTypeClasses, type SchoolEvent } from '../lib/dates';
+
+  function renderList(list: HTMLElement, events: SchoolEvent[], limit: number) {
+    const next = upcoming(events).slice(0, limit);
+    list.replaceChildren();
+    if (!next.length) {
+      const li = document.createElement('li');
+      li.className = 'card p-4 text-sm text-ink-700';
+      li.textContent = 'No upcoming dates remaining in the current seed calendar. Contact the office for next term dates.';
+      list.appendChild(li);
+      return;
+    }
+    next.forEach((ev) => {
+      const li = document.createElement('li');
+      li.className = 'card flex items-center gap-4 p-4';
+      li.dataset.eventId = ev.id;
+      const badge = document.createElement('span');
+      badge.className = `shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wide ${eventTypeClasses[ev.type] || 'bg-cream-200 text-ink-900'}`;
+      badge.textContent = eventTypeLabels[ev.type] || ev.type;
+      const wrap = document.createElement('span');
+      wrap.className = 'min-w-0';
+      const title = document.createElement('span');
+      title.className = 'block font-semibold text-emerald-950';
+      title.textContent = ev.title;
+      const when = document.createElement('span');
+      when.className = 'block text-sm text-ink-700';
+      when.textContent = formatDateRange(ev.start, ev.end) + (ev.time ? ` · ${ev.time}` : '');
+      wrap.appendChild(title);
+      wrap.appendChild(when);
+      li.appendChild(badge);
+      li.appendChild(wrap);
+      if (ev.verify) {
+        const v = document.createElement('span');
+        v.className = 'ml-auto shrink-0 rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-reminder-700';
+        v.title = ev.verifyNote || '';
+        v.textContent = 'date to be confirmed';
+        li.appendChild(v);
+      }
+      list.appendChild(li);
+    });
+  }
 
   document.querySelectorAll<HTMLElement>('[data-upcoming-events]').forEach((list) => {
     const limit = Number(list.dataset.limit || 3);
+    // Re-filter against visitor's current Europe/Dublin date even when static-hosted.
+    renderList(list, seed.events as SchoolEvent[], limit);
     fetch('/api/events', { headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((data: any) => {
         if (!data || !Array.isArray(data.events)) return;
         // API wins over seed by id; keep seed rows the API doesn't mention.
-        const byId = new Map<string, any>();
-        (seed.events as any[]).forEach((e) => byId.set(e.id, e));
-        data.events.forEach((e: any) => byId.set(e.id, { ...byId.get(e.id), ...e }));
-        const next = upcoming([...byId.values()]).slice(0, limit);
-        if (!next.length) return;
-        list.replaceChildren();
-        next.forEach((ev: any) => {
-          const li = document.createElement('li');
-          li.className = 'card flex items-center gap-4 p-4';
-          li.dataset.eventId = ev.id;
-          const badge = document.createElement('span');
-          badge.className = `shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wide ${eventTypeClasses[ev.type] || 'bg-cream-200 text-ink-900'}`;
-          badge.textContent = eventTypeLabels[ev.type] || ev.type;
-          const wrap = document.createElement('span');
-          wrap.className = 'min-w-0';
-          const title = document.createElement('span');
-          title.className = 'block font-semibold text-emerald-950';
-          title.textContent = ev.title;
-          const when = document.createElement('span');
-          when.className = 'block text-sm text-ink-700';
-          when.textContent = formatDateRange(ev.start, ev.end) + (ev.time ? ` · ${ev.time}` : '');
-          wrap.appendChild(title);
-          wrap.appendChild(when);
-          li.appendChild(badge);
-          li.appendChild(wrap);
-          if (ev.verify) {
-            const v = document.createElement('span');
-            v.className = 'ml-auto shrink-0 rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-reminder-700';
-            v.title = ev.verifyNote || '';
-            v.textContent = 'date to be confirmed';
-            li.appendChild(v);
-          }
-          list.appendChild(li);
-        });
+        const byId = new Map<string, SchoolEvent>();
+        (seed.events as SchoolEvent[]).forEach((e) => byId.set(e.id, e));
+        data.events.forEach((e: SchoolEvent) => byId.set(e.id, { ...byId.get(e.id), ...e }));
+        renderList(list, [...byId.values()], limit);
       })
       .catch(() => { /* static seed remains */ });
   });

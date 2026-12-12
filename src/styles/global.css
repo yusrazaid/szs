@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
 
 /* ============================================================
    SZS Design System — warm, trustworthy Irish primary school
@@ -37,8 +39,8 @@
   --color-info-700: #14604a;
 
   /* Type */
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces", "Georgia", serif;
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", "Georgia", serif;
 
   /* Rhythm */
   --radius-card: 0.875rem;

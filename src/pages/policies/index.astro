@@ -115,7 +115,7 @@ const sorted = [...policies].sort((a, b) => a.categoryOrder - b.categoryOrder);
 
     // Runtime overlay: published PDFs + review dates from D1.
     fetch('/api/policies', { headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((data: any) => {
         if (!data || !Array.isArray(data.policies)) return;
         data.policies.forEach((p: any) => {

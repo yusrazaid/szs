@@ -65,7 +65,9 @@
     var dismiss = bar.querySelector('[data-alert-dismiss]');
 
     fetch('/api/alert', { headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) {
+        return r.ok && (r.headers.get('content-type') || '').indexOf('application/json') >= 0 ? r.json() : null;
+      })
       .then(function (a) {
         if (!a || !a.active || !a.message) return;
         var id = String(a.id || a.message);

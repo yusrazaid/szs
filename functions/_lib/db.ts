@@ -29,17 +29,42 @@ export async function audit(
     .run();
 }
 
-/** Human-facing reference numbers: SZS-2026-0001 / APP-2026-0001. */
+/** Human-facing reference numbers: SZS-2026-0001 / APP-2026-0001.
+ * Uses MAX suffix instead of COUNT(*) so GDPR record deletions never reuse a number. */
 export async function nextReference(env: Env, kind: 'contact' | 'application'): Promise<string> {
   const prefix = kind === 'contact' ? 'SZS' : 'APP';
   const year = new Date().getFullYear();
   const row = await env.DB.prepare(
-    'SELECT COUNT(*) AS n FROM form_submissions WHERE kind = ? AND reference LIKE ?'
+    'SELECT COALESCE(MAX(CAST(substr(reference, 10) AS INTEGER)), 0) AS n FROM form_submissions WHERE kind = ? AND reference LIKE ?'
   )
     .bind(kind, `${prefix}-${year}-%`)
     .first<{ n: number }>();
   const n = (row?.n || 0) + 1;
   return `${prefix}-${year}-${String(n).padStart(4, '0')}`;
+}
+
+/** Insert a form submission, retrying reference generation if concurrent writes hit UNIQUE(reference). */
+export async function insertSubmission(
+  env: Env,
+  kind: 'contact' | 'application',
+  payload: unknown,
+  ipHash: string
+): Promise<string> {
+  const json = JSON.stringify(payload);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const reference = await nextReference(env, kind);
+    try {
+      await env.DB.prepare(
+        'INSERT INTO form_submissions (kind, reference, payload, ip_hash) VALUES (?, ?, ?, ?)'
+      )
+        .bind(kind, reference, json, ipHash)
+        .run();
+      return reference;
+    } catch (err) {
+      if (attempt === 4 || !String(err).includes('UNIQUE')) throw err;
+    }
+  }
+  throw new Error('Failed to allocate unique submission reference');
 }
 
 export function slugify(text: string): string {

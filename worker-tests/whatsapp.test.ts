@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { verifyWebhookSignature, timingSafeEqual, extractMessages, maskPhone } from '../functions/_lib/whatsapp';
+import { verifyWebhookSignature, timingSafeEqual, extractMessages, maskPhone, isTrustedMediaUrl, downloadMedia } from '../functions/_lib/whatsapp';
 
 async function hmacHex(secret: string, body: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -86,5 +86,21 @@ describe('maskPhone', () => {
     expect(a).toBe(b);
     expect(a.startsWith('wa:')).toBe(true);
     expect(a).not.toContain('1234567');
+  });
+});
+
+describe('media download URL & ID safety', () => {
+  it('allows only HTTPS Meta/WhatsApp media domains', () => {
+    expect(isTrustedMediaUrl('https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=123')).toBe(true);
+    expect(isTrustedMediaUrl('https://mmg.whatsapp.net/d/f/abc.enc')).toBe(true);
+    expect(isTrustedMediaUrl('http://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=123')).toBe(false);
+    expect(isTrustedMediaUrl('https://evil.example.com/steal')).toBe(false);
+    expect(isTrustedMediaUrl('https://whatsapp.net.evil.com/steal')).toBe(false);
+    expect(isTrustedMediaUrl('not-a-url')).toBe(false);
+  });
+
+  it('rejects path-traversal or malformed mediaId before making any fetch', async () => {
+    const res = await downloadMedia({ WHATSAPP_ACCESS_TOKEN: 'tok' }, '../etc/passwd');
+    expect(res).toBeNull();
   });
 });

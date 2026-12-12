@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stripJpeg, stripPng, stripWebp, stripImageMetadata } from '../functions/_lib/exif';
+import { stripJpeg, stripPng, stripWebp, stripGif, detectImageMime, stripImageMetadata } from '../functions/_lib/exif';
 
 // ---- synthetic JPEG: SOI + APP0(JFIF) + APP1(Exif with "GPS") + COM + SOS + entropy + EOI
 function buildJpeg(): Uint8Array {
@@ -168,6 +168,46 @@ describe('stripWebp', () => {
   });
 });
 
+// ---- synthetic GIF89a: Header + LSD (no GCT) + NETSCAPE2.0 + Comment + XMP + Image + Trailer
+function buildGif(): Uint8Array {
+  const enc = (s: string) => [...new TextEncoder().encode(s)];
+  const commentPayload = enc('GIF-GPS-COMMENT');
+  const xmpHeader = enc('XMP DataXMP');
+  const xmpPayload = enc('http://ns.adobe.com/xap/1.0/\0secret');
+  const netscapeApp = enc('NETSCAPE2.0');
+  const bytes = [
+    ...enc('GIF89a'),
+    1, 0, 1, 0, 0x00, 0, 0, // Logical Screen Descriptor (no GCT)
+    0x21, 0xff, 11, ...netscapeApp, 3, 1, 0, 0, 0x00, // NETSCAPE2.0 loop extension
+    0x21, 0xfe, commentPayload.length, ...commentPayload, 0x00, // Comment Extension
+    0x21, 0xff, 11, ...xmpHeader, xmpPayload.length, ...xmpPayload, 0x00, // XMP App Extension
+    0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0x00, // Image Descriptor (no LCT)
+    2, // LZW min code size
+    2, 0x4c, 0x01, // sub-block
+    0x00, // block terminator
+    0x3b, // trailer
+  ];
+  return new Uint8Array(bytes);
+}
+
+describe('stripGif', () => {
+  it('strips Comment and XMP Application extensions while preserving NETSCAPE2.0 and image data', () => {
+    const out = stripGif(buildGif())!;
+    expect(out).not.toBeNull();
+    const text = new TextDecoder('latin1').decode(out);
+    expect(text).not.toContain('GIF-GPS-COMMENT');
+    expect(text).not.toContain('XMP DataXMP');
+    expect(text).not.toContain('ns.adobe.com');
+    expect(text).toContain('NETSCAPE2.0');
+    expect(out[out.length - 1]).toBe(0x3b);
+  });
+
+  it('rejects truncated GIF missing 0x3B trailer (fail closed)', () => {
+    const gif = buildGif();
+    expect(stripGif(gif.subarray(0, gif.length - 1))).toBeNull();
+  });
+});
+
 describe('fail-closed guarantees', () => {
   it('rejects truncated PNG without IEND', () => {
     const png = buildPng();
@@ -184,12 +224,27 @@ describe('fail-closed guarantees', () => {
   });
 });
 
-describe('stripImageMetadata dispatch', () => {
-  it('routes by content type and magic bytes', () => {
+describe('detectImageMime & stripImageMetadata dispatch', () => {
+  it('detects magic bytes and rejects non-images or spoofed content types', () => {
     const jpeg = buildJpeg();
+    const png = buildPng();
+    const webp = buildWebp();
+    const gif = buildGif();
+    expect(detectImageMime(jpeg)).toBe('image/jpeg');
+    expect(detectImageMime(png)).toBe('image/png');
+    expect(detectImageMime(webp)).toBe('image/webp');
+    expect(detectImageMime(gif)).toBe('image/gif');
+
     expect(new TextDecoder().decode(stripImageMetadata(jpeg, 'image/jpeg')!)).not.toContain('GPS-LOCATION-SECRET');
     expect(new TextDecoder().decode(stripImageMetadata(jpeg, 'application/octet-stream')!)).not.toContain('GPS-LOCATION-SECRET');
+    expect(new TextDecoder('latin1').decode(stripImageMetadata(gif, 'image/gif')!)).not.toContain('GIF-GPS-COMMENT');
+
     const pdf = new TextEncoder().encode('%PDF-1.7 not an image');
-    expect(stripImageMetadata(pdf, 'application/pdf')).toBe(pdf);
+    const html = new TextEncoder().encode('<html><script>alert(1)</script></html>');
+    expect(detectImageMime(pdf)).toBeNull();
+    expect(detectImageMime(html)).toBeNull();
+    expect(stripImageMetadata(pdf, 'application/pdf')).toBeNull();
+    expect(stripImageMetadata(pdf, 'image/gif')).toBeNull();
+    expect(stripImageMetadata(html, 'image/jpeg')).toBeNull();
   });
 });

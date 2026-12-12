@@ -53,7 +53,7 @@ const initial = state[defaults.admissionsStatus];
   };
   document.querySelectorAll<HTMLElement>('[data-admissions-status]').forEach((card) => {
     fetch('/api/config', { headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((cfg: any) => {
         if (!cfg) return;
         const s = STATES[cfg.admissionsStatus];

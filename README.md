@@ -3,9 +3,9 @@
 Modern website + self-managed "WhatsApp-first" content backend for
 **Shaheeda Zainab Muslim Independent Primary School**, Blanchardstown, Dublin 15, Ireland.
 
-- **Live site (target):** https://szainabschool.com — interim free hosting: **https://zaidabbasi.github.io** (GitHub Pages; DNS cutover steps in `DEPLOYMENT.md`)
+- **Live site (target):** https://szainabschool.com — preview hosting on **Vercel** (`szs` project under `zaidabbasi-6309`; DNS cutover steps in `DEPLOYMENT.md`)
 - **Legacy site (migration source, left untouched):** https://szainabschool.weebly.com/
-- **Hosting:** GitHub Pages (static, live now) → Cloudflare Pages + Functions / D1 / R2 for the WhatsApp backend (free plan; see `DEPLOYMENT.md`)
+- **Hosting:** Vercel (`vercel.json` static hosting + security headers + 301 redirects) → Cloudflare Pages + Functions / D1 / R2 for the live WhatsApp/admin backend (free plan; see `DEPLOYMENT.md`)
 - **Admin channels:** WhatsApp bot (Meta Cloud API) → `/admin` mobile portal → passive Google Calendar sync
 
 ## Repository status
@@ -13,8 +13,8 @@ Modern website + self-managed "WhatsApp-first" content backend for
 | Phase | Scope | Status |
 |-------|-------|--------|
 | 1 | Repo init, Weebly scrape & content audit (`MIGRATION_AUDIT.md`) | ✅ complete (2026-12-11) |
-| 2 | Astro + Tailwind frontend (WCAG 2.1 AA, 6-section IA, 20 pages) | ✅ complete — build green |
-| 3 | WhatsApp webhook worker, `/admin` portal, calendar sync (D1 + R2) | ✅ complete — 48/48 unit tests |
+| 2 | Astro + Tailwind frontend (WCAG 2.1 AA, 6-section IA, 20 pages + `.ics` exports) | ✅ complete — build green |
+| 3 | WhatsApp webhook worker, `/admin` portal, calendar sync (D1 + R2) | ✅ complete — 80/80 unit tests |
 | 4 | Production readiness, redirects, `DEPLOYMENT.md`, `ADMIN_QUICKSTART_GUIDE.md` | ✅ complete — go-live gated on audit §11 checklist |
 
 ## Repository map

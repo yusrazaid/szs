@@ -6,7 +6,14 @@
 import { school } from '../../data/site.config';
 ---
 
-<form data-contact-form class="card grid gap-5 p-6 sm:p-8" novalidate>
+<form data-contact-form class="card grid gap-5 p-6 sm:p-8" data-office-email={school.email} data-office-phone={school.phone.display} data-office-e164={school.phone.e164} novalidate>
+  <div class="hidden rounded-xl border border-gold-500 bg-gold-100 p-4 text-sm text-emerald-950" data-static-notice role="note">
+    Online form submissions are being connected — in the meantime you can email{' '}
+    <a class="link-gold font-semibold" href={`mailto:${school.email}`}>{school.email}</a> or call{' '}
+    <a class="link-gold font-semibold" href={`tel:${school.phone.e164}`}>{school.phone.display}</a> directly,
+    or fill in your message below to open a pre-addressed email to the office.
+  </div>
+
   <div class="hidden rounded-xl border border-urgent-700 bg-urgent-50 p-4" data-error-summary role="alert" tabindex="-1">
     <p class="font-bold text-urgent-700">Please fix the following:</p>
     <ul class="mt-2 list-inside list-disc text-sm text-urgent-700" data-error-list></ul>
@@ -15,11 +22,11 @@ import { school } from '../../data/site.config';
   <fieldset>
     <legend class="mb-2 text-sm font-semibold text-ink-900">What is your message about? *</legend>
     <div class="flex flex-wrap gap-3" role="radiogroup" aria-label="Message topic">
-      <label class="flex min-h-12 items-center gap-2 rounded-lg border-2 border-emerald-900 bg-emerald-50 px-4 py-2 font-semibold text-emerald-950">
+      <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700 transition-colors has-[:checked]:border-emerald-900 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-950">
         <input type="radio" name="topic" value="enquiry" checked class="h-5 w-5 accent-emerald-900" />
         Enquiry
       </label>
-      <label class="flex min-h-12 items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700">
+      <label class="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-2 border-cream-200 bg-white px-4 py-2 font-semibold text-ink-700 transition-colors has-[:checked]:border-emerald-900 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-950">
         <input type="radio" name="topic" value="feedback" class="h-5 w-5 accent-emerald-900" />
         Feedback
       </label>
@@ -65,8 +72,8 @@ import { school } from '../../data/site.config';
 
   <div>
     <div data-turnstile-container></div>
-    <p class="mt-2 text-xs text-ink-500" data-turnstile-note>
-      Spam protection (Cloudflare Turnstile) loads on the live site.
+    <p class="mt-2 hidden text-xs text-ink-500" data-turnstile-note>
+      Spam protection (Cloudflare Turnstile) is active.
     </p>
   </div>
 
@@ -79,7 +86,7 @@ import { school } from '../../data/site.config';
     <button type="submit" class="btn-primary" data-submit>Send message</button>
     <p class="text-sm text-ink-500">The office replies during school hours.</p>
   </div>
-  <p class="hidden rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-900" data-form-status role="status"></p>
+  <div class="hidden rounded-xl border border-gold-500 bg-gold-100 p-4 text-sm font-semibold text-emerald-950" data-form-status role="alert"></div>
 </form>
 
 <div class="card hidden p-8 text-center" data-success-panel role="status" tabindex="-1">
@@ -97,11 +104,19 @@ import { school } from '../../data/site.config';
     const status = form.querySelector<HTMLElement>('[data-form-status]')!;
     const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
     const successPanel = document.querySelector<HTMLElement>('[data-success-panel]')!;
+    const staticNotice = form.querySelector<HTMLElement>('[data-static-notice]');
+    const officeEmail = form.dataset.officeEmail || 'info@szainabschool.com';
+    const officePhone = form.dataset.officePhone || '086 881 2894';
+    const officeE164 = form.dataset.officeE164 || '+353868812894';
 
-    fetch('/api/config')
-      .then((r) => (r.ok ? r.json() : null))
+    fetch('/api/config', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((cfg: any) => {
-        if (!cfg?.turnstileSiteKey) return;
+        if (!cfg) {
+          staticNotice?.classList.remove('hidden');
+          return;
+        }
+        if (!cfg.turnstileSiteKey) return;
         const container = form.querySelector<HTMLElement>('[data-turnstile-container]')!;
         const note = form.querySelector<HTMLElement>('[data-turnstile-note]')!;
         const s = document.createElement('script');
@@ -109,11 +124,13 @@ import { school } from '../../data/site.config';
         s.async = true;
         s.onload = () => {
           (window as any).turnstile?.render(container, { sitekey: cfg.turnstileSiteKey });
-          note.classList.add('hidden');
+          note.classList.remove('hidden');
         };
         document.head.appendChild(s);
       })
-      .catch(() => {});
+      .catch(() => {
+        staticNotice?.classList.remove('hidden');
+      });
 
     function setError(name: string, msg: string | null) {
       const p = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
@@ -126,6 +143,41 @@ import { school } from '../../data/site.config';
         field.setAttribute('aria-invalid', msg ? 'true' : 'false');
         field.classList.toggle('border-urgent-700', !!msg);
       }
+    }
+
+    function renderMailtoFallback(fields: { name: string; email: string; phone: string; topic: string; message: string }) {
+      const subject = `Website ${fields.topic}: ${fields.name}`;
+      const bodyLines = [
+        `Topic: ${fields.topic}`,
+        `Name: ${fields.name}`,
+        `Email: ${fields.email}`,
+        `Phone: ${fields.phone || '(not given)'}`,
+        '',
+        fields.message,
+      ];
+      const href = `mailto:${officeEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+
+      status.replaceChildren();
+      const lead = document.createElement('p');
+      lead.textContent = 'Direct form delivery is not active on this preview host. Send your message via email or phone so nothing you typed is lost:';
+      status.appendChild(lead);
+
+      const actions = document.createElement('div');
+      actions.className = 'mt-3 flex flex-wrap items-center gap-3';
+      const mailLink = document.createElement('a');
+      mailLink.href = href;
+      mailLink.className = 'btn-primary text-sm';
+      mailLink.textContent = `Open pre-filled email to ${officeEmail}`;
+      actions.appendChild(mailLink);
+
+      const telLink = document.createElement('a');
+      telLink.href = `tel:${officeE164}`;
+      telLink.className = 'btn-secondary text-sm';
+      telLink.textContent = `Call ${officePhone}`;
+      actions.appendChild(telLink);
+
+      status.appendChild(actions);
+      status.classList.remove('hidden');
     }
 
     form.addEventListener('submit', async (e) => {
@@ -155,18 +207,23 @@ import { school } from '../../data/site.config';
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending…';
       status.classList.add('hidden');
+      const fields = { name: val('name'), email, phone: val('phone'), topic: val('topic'), message: val('message') };
       try {
         const res = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            name: val('name'), email, phone: val('phone'), topic: val('topic'),
-            message: val('message'),
+            ...fields,
             cfTurnstileResponse: (window as any).turnstile?.getResponse() || '',
             website: val('website'),
           }),
         });
-        const data = (await res.json().catch(() => null)) as any;
+        if (res.status === 404 || res.status === 405) {
+          renderMailtoFallback(fields);
+          return;
+        }
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? ((await res.json().catch(() => null)) as any) : null;
         if (res.ok && data?.ok) {
           form.classList.add('hidden');
           successPanel.classList.remove('hidden');
@@ -179,9 +236,7 @@ import { school } from '../../data/site.config';
           (window as any).turnstile?.reset();
         }
       } catch {
-        status.textContent =
-          'Could not reach the messaging service. Please email info@szainabschool.com directly — the office replies during school hours.';
-        status.classList.remove('hidden');
+        renderMailtoFallback(fields);
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Send message';

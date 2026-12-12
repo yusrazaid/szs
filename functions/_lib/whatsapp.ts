@@ -76,18 +76,30 @@ export async function sendText(env: WhatsAppEnv, to: string, text: string): Prom
   return res.ok;
 }
 
+const TRUSTED_MEDIA_HOST_RE = /(^|\.)((fbcdn|whatsapp)\.net|(fbsbx|facebook)\.com)$/i;
+const MEDIA_ID_RE = /^[\w.-]{1,128}$/;
+
+export function isTrustedMediaUrl(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl);
+    return u.protocol === 'https:' && TRUSTED_MEDIA_HOST_RE.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Resolve a media id to its download URL, then fetch the bytes. */
 export async function downloadMedia(
   env: WhatsAppEnv,
   mediaId: string
 ): Promise<{ bytes: Uint8Array; contentType: string } | null> {
-  if (!env.WHATSAPP_ACCESS_TOKEN) return null;
-  const metaRes = await fetch(`${graphBase(env)}/${mediaId}`, {
+  if (!env.WHATSAPP_ACCESS_TOKEN || !MEDIA_ID_RE.test(mediaId)) return null;
+  const metaRes = await fetch(`${graphBase(env)}/${encodeURIComponent(mediaId)}`, {
     headers: { Authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}` },
   });
   if (!metaRes.ok) return null;
   const meta = (await metaRes.json()) as { url?: string; mime_type?: string };
-  if (!meta.url) return null;
+  if (!meta.url || !isTrustedMediaUrl(meta.url)) return null;
   const fileRes = await fetch(meta.url, {
     headers: { Authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}` },
   });

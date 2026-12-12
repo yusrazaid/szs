@@ -4,7 +4,7 @@
  */
 import type { Env } from '../_lib/env';
 import { json, error, readJson, clientIpHash } from '../_lib/http';
-import { nextReference, audit } from '../_lib/db';
+import { audit, insertSubmission } from '../_lib/db';
 import { rateLimit } from '../_lib/ratelimit';
 import { sendEmail, verifyTurnstile } from '../_lib/email';
 
@@ -50,12 +50,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     if (!ok) return error('Spam check failed — please try again.', 400);
   }
 
-  const reference = await nextReference(env, 'contact');
-  await env.DB.prepare(
-    'INSERT INTO form_submissions (kind, reference, payload, ip_hash) VALUES (?, ?, ?, ?)'
-  )
-    .bind('contact', reference, JSON.stringify({ name, email, phone, topic, message }), ipHash)
-    .run();
+  const reference = await insertSubmission(env, 'contact', { name, email, phone, topic, message }, ipHash);
 
   const forwarded = await sendEmail(
     env,

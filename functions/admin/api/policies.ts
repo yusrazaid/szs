@@ -53,6 +53,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
   const prev = await env.DB.prepare('SELECT status, pdf_key, last_reviewed FROM policies WHERE slug = ?')
     .bind(slug)
     .first<{ status: string; pdf_key: string | null; last_reviewed: string | null }>();
+  const nextStatus = pdfKey && verified ? 'published' : (!pdfKey && prev?.status === 'published' ? 'published' : 'pending');
   await env.DB.prepare(
     `INSERT INTO policies (slug, title, category, pdf_key, last_reviewed, status, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
@@ -63,7 +64,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
        last_reviewed = COALESCE(excluded.last_reviewed, policies.last_reviewed),
        status = excluded.status, updated_at = datetime('now')`
   )
-    .bind(slug, name, category, pdfKey, lastReviewed || (pdfKey ? today : null), pdfKey && verified ? 'published' : 'pending')
+    .bind(slug, name, category, pdfKey, lastReviewed || (pdfKey ? today : null), nextStatus)
     .run();
   if (pdfKey && verified) {
     await audit(env, admin.email, 'portal', 'publish', {
