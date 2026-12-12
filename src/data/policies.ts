@@ -15,6 +15,12 @@
 
 export type PolicyStatus = 'awaiting-ratification' | 'draft-re-typeset' | 'historical';
 
+export interface PolicySection {
+  heading: string;
+  intro?: string;
+  bullets?: string[];
+}
+
 export interface Policy {
   slug: string;
   title: string;
@@ -26,6 +32,7 @@ export interface Policy {
   legacyPage: string;
   pdf: string | null; // public/documents/<file>.pdf once scrubbed & verified
   flags: string[];
+  sections?: PolicySection[];
 }
 
 export const policyCategories = [
@@ -80,6 +87,15 @@ export const policies: Policy[] = [
     legacyPage: '/anti-bullying-policy.html',
     pdf: null,
     flags: ['Legacy PDF cites superseded 2011 guidance and has no completed annual-review date (audit §6.1).'],
+    sections: [
+      {
+        heading: 'Prevention, Reporting & Review',
+        bullets: [
+          'Defines and prohibits all forms of bullying (including cyber-bullying and identity-based bullying) in line with Department of Education Anti-Bullying Procedures.',
+          'Sets out clear reporting channels via class teachers and the Principal, prompt investigation and restoration steps, and annual Board review.',
+        ],
+      },
+    ],
   },
   {
     slug: 'code-of-behaviour',
@@ -93,6 +109,16 @@ export const policies: Policy[] = [
     legacyPage: '/code-of-behaviour.html',
     pdf: null,
     flags: ['Legacy DOCX routes appeals to the abolished NEWB — being corrected to Tusla/NEWS (audit §6.2).'],
+    sections: [
+      {
+        heading: 'Core Principles',
+        bullets: [
+          'Promotes respect, honesty, kindness, self-discipline, and care for fellow pupils, staff, and school property across classrooms and playground.',
+          'Uses a whole-school positive-behaviour approach with clear rewards, fair graduated sanctions, and parent partnership.',
+          'Follows statutory Education (Welfare) Act 2000 procedures for suspension/expulsion and Department of Education Section 29 appeals.',
+        ],
+      },
+    ],
   },
   {
     slug: 'attendance-and-absence',
@@ -106,6 +132,28 @@ export const policies: Policy[] = [
     legacyPage: '/attendance-and-absence-policy.html',
     pdf: null,
     flags: ['Published only as 3 image scans (2014-era) — re-typeset + proofread pending (audit blocker 12).'],
+    sections: [
+      {
+        heading: 'Punctuality & Daily Roll Call',
+        bullets: [
+          'Legacy policy records an 08:45 morning start (being re-confirmed for 2026/2027) with daily class roll call completed at 10:00 each morning.',
+        ],
+      },
+      {
+        heading: 'Reporting Absences & Collection Changes',
+        bullets: [
+          'Parents/guardians must provide a written note explaining every absence or early departure.',
+          'Written notice is required if a child (especially in junior classes) is to be collected by someone not known to the class teacher.',
+          'Routine medical/dental appointments and family holidays should be scheduled outside school term dates wherever possible.',
+        ],
+      },
+      {
+        heading: 'Attendance Support & Statutory Reporting',
+        bullets: [
+          'The school contacts families early if unexplained absences exceed 5 days in a 20-day period and fulfils statutory 20-day cumulative absence reporting to Tusla under the Education (Welfare) Act 2000.',
+        ],
+      },
+    ],
   },
   {
     slug: 'administration-of-medicines',
@@ -119,6 +167,16 @@ export const policies: Policy[] = [
     legacyPage: '/administration-of-medicines-policy.html',
     pdf: null,
     flags: ['8 image scans incl. blank appendix forms — re-typeset with clean fillable consent forms (audit §6.3).', 'Legacy review deadline (2016) long past — Board re-ratification required.'],
+    sections: [
+      {
+        heading: 'Key Medication Safeguards',
+        bullets: [
+          'Non-prescribed medicines are neither stored nor administered in school, and pupils should not carry loose medication in schoolbags or coats.',
+          'Prescribed or emergency medication (such as inhalers or allergy medication) requires a formal written parental request, clear administration instructions, and Board/Management authorisation and indemnity forms.',
+          'Parents/guardians are responsible for supplying in-date emergency medication and notifying the school office in writing of any change in condition or dosage.',
+        ],
+      },
+    ],
   },
   {
     slug: 'healthy-eating',
@@ -132,6 +190,32 @@ export const policies: Policy[] = [
     legacyPage: '/healthy-eating-policy.html',
     pdf: null,
     flags: ['2 PNG scans; legacy food-pyramid guidance superseded — refresh to current FSAI guidance (audit §6.1).'],
+    sections: [
+      {
+        heading: 'Balanced Lunchbox Ideas',
+        bullets: [
+          'Wholemeal bread, rolls, pitta, crackers, pasta or rice.',
+          'Lean meat, chicken, turkey, tinned fish or cheese.',
+          'Fresh fruit, salad and vegetables.',
+          'Water, milk, yoghurt or low-sugar drinks.',
+        ],
+      },
+      {
+        heading: 'Not Permitted Monday–Thursday',
+        bullets: [
+          'Crisps, fizzy drinks, sweets, chocolate biscuits/bars, high-sugar cereal bars, chewing gum, fruit snacks/winders, and popcorn.',
+        ],
+      },
+      {
+        heading: 'Friday Treat Day, Safety & Allergies',
+        bullets: [
+          'Children may bring one small treat item (or popcorn) on Fridays only.',
+          'No cans or glass containers are permitted in lunchboxes for safety reasons.',
+          'Children take uneaten food and wrappers home in their lunchboxes (fruit peel only in compost bins).',
+          'Parents/guardians of any child requiring a medical or special diet must notify the school office.',
+        ],
+      },
+    ],
   },
   {
     slug: 'complaint-procedure',
@@ -145,6 +229,17 @@ export const policies: Policy[] = [
     legacyPage: '/complaint-procedure.html',
     pdf: null,
     flags: ['Legacy DOCX covers teacher complaints only — Board-level route being added (audit §6.1).'],
+    sections: [
+      {
+        heading: 'Five-Stage Resolution Framework',
+        bullets: [
+          'Stage 1 (Informal) — discuss directly with the class teacher, then the Principal, and if unresolved, the Chairperson.',
+          'Stage 2 (Written, 5 days) — lodge a signed written complaint with the Chairperson for informal resolution within 5 days.',
+          'Stage 3 (Meeting, 10 days) — formal copy shared and meeting convened within 10 days.',
+          'Stages 4–5 (Board Investigation & Decision) — formal report to the Board of Management, opportunity for both parties to present their case, and written determination issued within 5 days of the Board\'s decision.',
+        ],
+      },
+    ],
   },
   {
     slug: 'code-of-conduct-for-parents',
@@ -158,6 +253,27 @@ export const policies: Policy[] = [
     legacyPage: '/code-of-conduct-for-parents.html',
     pdf: null,
     flags: ['Orphan legacy page (no inbound links), image-only — now surfaced in the policies index.'],
+    sections: [
+      {
+        heading: 'Parent & Guardian Expectations',
+        bullets: [
+          'Ensure children attend school regularly and punctually.',
+          'Equip pupils with appropriate school materials, a healthy packed lunch, and full uniform.',
+          'Be courteous towards all pupils and staff.',
+          'Make an appointment through the school office to meet with a teacher or the Principal.',
+          'Respect school property and encourage children to do the same.',
+          'Clearly label coats and personal belongings.',
+          'Strictly supervise pre-school children when on school premises.',
+          'Respect all members of the school community and environment.',
+        ],
+      },
+      {
+        heading: 'On-Premises Safeguarding Rule',
+        bullets: [
+          'Parents and guardians must never approach or reprimand another person\'s child on school premises — always raise any concern directly with staff or School Management.',
+        ],
+      },
+    ],
   },
   {
     slug: 'ethos-statement',
@@ -171,6 +287,15 @@ export const policies: Policy[] = [
     legacyPage: '/ethos-statement.html',
     pdf: null,
     flags: ['Image-only scan; canonical wording awaiting Principal sign-off (audit §11.19). See About page for the corrected statement.'],
+    sections: [
+      {
+        heading: 'Core Ethos & Educational Foundation',
+        bullets: [
+          'Provides comprehensive Islamic religious and academic studies alongside the Irish National Curriculum in a welcoming environment open to any child irrespective of race, origin or background.',
+          'Aims to lay a strong educational and moral foundation so pupils grow as confident, responsible citizens in a multicultural society while remaining mindful of Islamic values and the hereafter.',
+        ],
+      },
+    ],
   },
   {
     slug: 'school-uniform',
@@ -183,6 +308,37 @@ export const policies: Policy[] = [
     legacyPage: '/school-uniform.html',
     pdf: null,
     flags: ['DOCX-only; suppliers/prices to be re-verified for 2026/27 (audit §6.1).'],
+    sections: [
+      {
+        heading: 'Boys Uniform',
+        bullets: [
+          'Navy trousers',
+          'White shirt',
+          'Green jumper with school crest',
+          'Black shoes',
+          'White cap',
+        ],
+      },
+      {
+        heading: 'Girls Uniform',
+        bullets: [
+          'White shirt',
+          'Green cardigan with school crest',
+          'Green and blue tartan pinafore',
+          'Black tights or socks',
+          'Black shoes',
+          'White hijab',
+        ],
+      },
+      {
+        heading: 'PE Uniform',
+        bullets: [
+          'Green and navy school tracksuit with school crest',
+          'White polo t-shirt',
+          'Sports shoes',
+        ],
+      },
+    ],
   },
   {
     slug: 'car-parking',
@@ -196,6 +352,16 @@ export const policies: Policy[] = [
     legacyPage: '/car-parking.html',
     pdf: null,
     flags: ['Orphan legacy page, image-only; shared-campus arrangements to be re-verified (audit §6.1).'],
+    sections: [
+      {
+        heading: 'Campus Parking & Drop-off Rules',
+        bullets: [
+          'Space directly in front of the school building is reserved for staff cars only.',
+          'Parents and guardians are asked to park in the designated spaces in front of the Masjid or beside the shop.',
+          'Drivers must observe the campus speed limit within the Shuhadaa Foundation grounds and remain vigilant for children and pedestrians at all times.',
+        ],
+      },
+    ],
   },
   {
     slug: 'safety-certifications',

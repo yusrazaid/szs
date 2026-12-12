@@ -20,6 +20,8 @@ const jsonLd = {
   name: school.name,
   alternateName: school.shortName,
   url: school.siteUrl,
+  logo: new URL('/school-logo.png', school.siteUrl).href,
+  image: new URL(ogImage, school.siteUrl).href,
   email: school.email,
   telephone: school.phone.e164,
   foundingDate: String(school.foundedYear),
@@ -43,6 +45,7 @@ const jsonLd = {
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#0F4C3A" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 

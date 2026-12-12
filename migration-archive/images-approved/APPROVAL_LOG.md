@@ -6,7 +6,7 @@ and built into the public site. Default state of every raw scraped image:
 
 | Filename | Purpose / placement | Consent basis (written parental consent ref + date / staff consent / no-identifiable-persons rationale) | Approver (role) | Review date | Tier |
 |---|---|---|---|---|---|
-| _(empty — no images approved yet)_ | | | | | |
+| school-logo.png | Site header, footer, /admin, 404, social OG card & icons | Institutional school emblem (tree & open book) — zero identifiable persons; supplied & approved by School Admin (2026-12-12) | School Admin | 2026-12-12 | Tier B |
 
 ## Rules
 

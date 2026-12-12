@@ -43,9 +43,9 @@ export const islamicCurriculum = {
  */
 export const schoolDayPlaceholder = {
   confirmed: false,
-  note: 'Sample structure — the school office will confirm the actual daily timetable.',
+  note: 'Sample structure — the legacy Attendance Policy cites an 08:45 start (10:00 roll call); the school office will confirm the exact 2026/2027 daily timetable.',
   rows: [
-    { time: '08:50', activity: 'Doors open — supervised arrival' },
+    { time: '08:45', activity: 'Doors open & school begins — supervised arrival' },
     { time: '09:00', activity: 'Assembly, Quran recitation & du\'a' },
     { time: '09:20', activity: 'National curriculum block (English / Gaeilge / Maths)' },
     { time: '10:40', activity: 'Break — yard play' },
